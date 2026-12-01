@@ -109,6 +109,7 @@ python3 launch_shogi.py --backend python      # C++ エンジンをビルドし�
 ```sh
 python3 -m shogi.cli perft --depth 2
 python3 scripts/usi_smoke.py --classical-only
+python3 scripts/build_native.py
 python3 scripts/benchmark.py --depth 2 --rounds 5
 ```
 

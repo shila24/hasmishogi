@@ -533,8 +533,11 @@ state.atomic_json(sys.argv[1], {'status': 'complete'})
             mutation(self.data)
             with self.assertRaises(LoopError): self.write()
             self.data = saved
-        plan = Plan(ROOT / "configs/autoloop/shogi.json")
-        self.assertTrue(plan.warnings)
+        # A plan may name a training configuration that is written later: loading warns, running refuses.
+        self.data['stages'].append({"id": "later", "kind": "train", "config": "configs/not-written-yet.json"})
+        plan = self.write()
+        self.assertEqual(len(plan.warnings), 1)
+        self.assertIn("configs/not-written-yet.json", plan.warnings[0])
         with self.assertRaisesRegex(LoopError, "missing"):
             Plan(plan.path, running=True)
 

@@ -303,7 +303,7 @@ class RiichiSpec:
         return RiichiBaselineAgent(spec, seed), None
 
     def determinize(self, game, player, rng):
-        """A full hidden state consistent with ``player``'s observation (an owned clone; practical-play spec section 11)."""
+        """A full hidden state consistent with ``player``'s observation (an owned clone)."""
         return sample_riichi_belief(game, player, rng)
 
     action_name = staticmethod(action_name)

@@ -5,3 +5,7 @@ build/
 *.pt
 *.pth
 models/*/
+runs/
+validation-results/
+build_sanitize/
+*.egg-info

@@ -10,12 +10,15 @@ NNUE: `hlnn-kp-v1:w256:32:32:f32:cp600`、特徴量 `hlnn-kp-v1`。ネイティ�
 
 ## 取得と利用
 
+[インストール手順](../INSTALL_ja.md#学習済みモデル任意)の仮想環境を使います。Windows では `.venv/bin/python` を `.venv\Scripts\python.exe` に読み替えます。
+
 ```sh
-python3 scripts/download_models.py --model nnue-factorised
+.venv/bin/python -m pip install -e ".[ai]"
+.venv/bin/python scripts/download_models.py --model nnue-factorised
 ```
 
 将棋 GUI の対局者一覧で `nnue-factorised` を選択します。「モデル読込」から `models/nnue-factorised` も指定できます。
-GUI のモデル選択には `python3 -m pip install -e '.[ai]'` の依存を導入します。ネイティブエンジンは `python3 scripts/build_native.py` でビルドします。
+ネイティブエンジンを `.venv/bin/python scripts/build_native.py` でビルドし、`.venv/bin/python launch_shogi.py --backend cpp` で GUI を起動します。
 将棋所 / ShogiGUI のエンジン設定は `Engine=alphabeta-cpp`、`Mode=strong`、`Model=<empty>` とします。
 
 ```text
@@ -28,7 +31,7 @@ isready
 
 ## 学習記録
 
-iteration は完了反復数、completed_epochs は実行 epoch 数です。created_at は checkpoint 作成日時、completed_by は評価時点までに学習を完了した日時の上限です。
+iteration は完了反復数、selected_epoch は配布重みの選択 epoch、completed_epochs は実行 epoch 数です。created_at は checkpoint 作成日時、completed_by は評価時点までに学習を完了した日時の上限です。
 
 ```json
 {
@@ -95,6 +98,6 @@ iteration は完了反復数、completed_epochs は実行 epoch 数です。crea
 | --- | --- | --- | --- | ---: | --- | ---: | ---: | ---: | --- | ---: |
 | 2026-11-15T16:03:00.513890+00:00 | cpu | hand-written evaluator | 1000 nodes | 400 | 129–205–66 | 0.4050 | 400 | 0.4050 | 0.358017–0.453790 | 0 |
 | 2026-11-15T16:09:20.590887+00:00 | cpu | hand-written evaluator | 10000 nodes | 400 | 72–326–2 | 0.1825 | 400 | 0.1825 | 0.147727–0.223314 | 0 |
-| 2026-11-15T16:10:27.835662+00:00 | cpu | hand-written evaluator | 10 ms | 400 | 105–246–49 | 0.3237 | 400 | 0.3237 | 0.279760–0.371094 | 0 |
+| 2026-11-15T16:10:27.835662+00:00 | cpu | hand-written evaluator | 10 ms | 400 | 105–246–49 | 0.3238 | 400 | 0.3238 | 0.279760–0.371094 | 0 |
 
-区間は開始局面・席順のグループ平均を等しく重み付けします。旧形式の区間は記録された実対局数を用います。
+区間は開始局面・席順のグループ平均を等しく重み付けします。旧形式の区間は記録された実対局数を用います。表示は round half up（四捨五入）で統一し、得点率は対局数の正確な比、区間は計算値の十進表記から丸めます。

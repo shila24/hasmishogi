@@ -1,4 +1,4 @@
-"""The riichi adapter's determinize hook (practical-play spec section 11)."""
+"""The riichi adapter's determinize hook."""
 
 from __future__ import annotations
 

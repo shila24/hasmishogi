@@ -51,7 +51,7 @@ bash scripts/autoloop/install_wsl.sh --dry-run configs/autoloop/tiny-hasami.json
 
 tiny は CPU 学習 → 評価 → gate → ローカル書出しを 1 サイクル実行します。閾値 0 は接続確認用です。完了後の再起動は完了済み工程を繰り返しません。出力は WSL の Linux ファイルシステムに置きます。`/mnt/` 配下は拒否します。
 
-systemd 有効の WSL2 で、所有者がサービスを導入するときのコマンドです。この配布検証ではサービス変更を実行しません。
+systemd 有効の WSL2 でサービスを導入・起動・確認・停止するコマンドです。
 
 ```sh
 bash scripts/autoloop/install_wsl.sh configs/autoloop/tiny-hasami.json
@@ -61,7 +61,7 @@ systemctl --user status "$unit.service"
 systemctl --user stop "$unit.service"
 ```
 
-2026-11-15 の WSL2 確認ではサービス起動、PC スリープ後の自動継続、プロセス強制終了後の再起動を確認しました。この確認は上記の停止・復帰条件で行いました。ループは復帰検知後に別プロセスでヘルス検査し、失敗が続くと `needs_wsl_restart` で止まります。ディスク不足は `paused_disk`、再試行上限は `blocked` です。Windows 用タスクと PowerShell スクリプトも収録しています。`scripts/windows/` の既定はスリープ許可で、WSL 強制再起動を有効にするかは所有者が判断します。
+2026-11-15 の WSL2 確認ではサービス起動、PC スリープ後の自動継続、プロセス強制終了後の再起動を確認しました。この確認は上記の停止・復帰条件で行いました。ループは復帰検知後に別プロセスでヘルス検査し、失敗が続くと `needs_wsl_restart` で止まります。ディスク不足は `paused_disk`、再試行上限は `blocked` です。Windows 用タスクと PowerShell スクリプトも収録しています。`scripts/windows/` の既定はスリープ許可で、`-AllowWslRestart` で WSL 強制再起動を有効にできます。
 
 本番設定の `require_validation` を無効化して回避しないでください。`bash scripts/validate_training.sh --expect-commit <公開コミットSHA>` が native / sanitizer / 両 Python / CUDA smoke / 再開等を検査して記録します。PASS と現在の正確な commit、clean な tracked tree が必要です。この長時間 CUDA ゲートは WSL2/CUDA ホストで実行し、その環境の検査結果を記録します。
 

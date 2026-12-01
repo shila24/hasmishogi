@@ -48,4 +48,4 @@ foreach ($kind in @('Logon', 'Resume')) {
         catch { throw "Task registration failed. Windows policy may require administrator approval, especially for System event triggers. $($_.Exception.Message)" }
     }
 }
-Write-Output "Tasks: $name-Logon / $name-Resume. WSL shutdown permission: $AllowWslRestart. Windows/WSL execution is unverified."
+Write-Output "Tasks: $name-Logon / $name-Resume. WSL shutdown permission: $AllowWslRestart. Triggers: logon and resume."

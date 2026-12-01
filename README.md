@@ -13,7 +13,7 @@ python3 launch_hasami.py --backend python
 
 | ゲーム | GUI | USI | エンジン API | CLI | 学習コード | モデル |
 | --- | --- | --- | --- | --- | --- | --- |
-| 将棋 | あり（Tk） | あり | Python / C++ | `python -m shogi.cli` | あり | 任意ダウンロード: shogi-alphazero-iter30, nnue-factorised |
+| 将棋 | あり（Tk） | あり | Python / C++ | `python -m shogi.cli` | あり | 任意ダウンロード: nnue-factorised, shogi-alphazero-iter270 |
 | はさみ将棋 | あり（Tk） | — | Python / C++ | `hasami_cli`（C++ ビルド後） | あり | 任意ダウンロード: hasami-alphazero-iter44 |
 | リーチ麻雀 | — | — | Python / C++ | `python -m riichi.cli` | あり | 組込みエージェント |
 | ポーカー | — | — | Python | — | あり | 組込みエージェント |

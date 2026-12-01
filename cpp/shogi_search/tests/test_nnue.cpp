@@ -66,7 +66,7 @@ int main(int argc,char** argv) {
         std::mt19937 rng(50050);
         std::shared_ptr<const nnue::Weights> weights=argc>1 ? nnue::Weights::load(argv[1]) : test_weights(16);
         const auto directory=std::filesystem::temp_directory_path()/
-            ("hl0050-native-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+            ("nnue-native-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
         std::filesystem::create_directory(directory);
         struct Cleanup {
             std::filesystem::path path;

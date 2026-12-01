@@ -1,4 +1,4 @@
-"""batched collection acceptance 5.1: reference and batched league collection produce identical data (exact, on CPU).
+"""Reference and batched league collection produce identical data (exact, on CPU).
 
 Everything is compared field by field: opponent assignments, episode order, every seat's joint actions (forced
 ones included), recorded planes/masks/actions/logp/values, step info, terminal states, rewards, pool statistics,
@@ -280,7 +280,7 @@ class LeagueCollectionParityTests(unittest.TestCase):
                 trainer = Trainer(config, echo=False)
                 try:
                     plans = trainer.learner._plan(3, stream_prefix(config.run.seed, 0, 3))
-                    # Spec 3.1, written out: one opponent stream per collection, groups in order, entries first.
+                    # One opponent stream per collection, groups in order, entries first.
                     stream = np.random.default_rng([config.run.seed, 0, 3, 1])
                     rotations, expected = (4 if duplicate else 1), []
                     for group in range(8 // rotations):

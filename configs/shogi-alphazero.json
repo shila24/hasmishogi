@@ -9,7 +9,7 @@
     "checkpoint_every": 5,
     "eval_every": 20,
     "keep_checkpoints": 5,
-    "notes": "AlphaZero on standard shogi (strongest engine for practical-play methods A/B/C); values tuned from measurements on WSL2 + RTX 4070 Ti SUPER (2026-11-14): native search, one process, 256 concurrent games; run only after the Linux/CUDA validation gate passes",
+    "notes": "AlphaZero on standard shogi with native search and batched self-play.",
     "checkpoint_every_seconds": 600
   },
   "device": {

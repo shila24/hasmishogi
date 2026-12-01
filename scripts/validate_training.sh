@@ -93,7 +93,7 @@ else
   step parity-scaled env RIICHI_PARITY_SCALE=10 HASAMI_REQUIRE_NATIVE=1 "$VENV_PY" -m unittest -v \
     tests.riichi.test_native_core tests.riichi.test_native_parity
 fi
-# Milestone 4: native shogi parity (2 000 scaled games) and the engine benchmark (>= 10x Python with encoding).
+# Native shogi parity (2 000 scaled games) and the engine benchmark (>= 10x Python with encoding).
 if [[ $QUICK -eq 1 ]]; then
   printf 'parity-scaled-shogi\tskipped\t0\t0\n' >> "$OUT/steps.tsv"
 else

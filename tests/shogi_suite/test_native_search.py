@@ -42,7 +42,7 @@ class NativeLoaderTests(unittest.TestCase):
             from shogi.agents import native_baseline
             with self.assertRaisesRegex(RuntimeError, "missing"):
                 native_baseline("alphabeta-cpp:2")
-        with mock.patch.dict(os.environ, {"SHOGI_SEARCH_LIB": "/nonexistent/hl0049.so"}):
+        with mock.patch.dict(os.environ, {"SHOGI_SEARCH_LIB": "/nonexistent/missing-shogi-search.so"}):
             with self.assertRaisesRegex(RuntimeError, "SHOGI_SEARCH_LIB"):
                 bridge.find_library()
 
@@ -66,7 +66,7 @@ class NativeLoaderTests(unittest.TestCase):
 
     def test_required_library_failure_and_allowlisted_skip(self):
         command = [sys.executable, "-m", "unittest", "tests.shogi_suite.test_native_search.SearchTests.test_start_perft", "-v"]
-        env = {**os.environ, "SHOGI_SEARCH_LIB": "/nonexistent/hl0049.so", "HASAMI_REQUIRE_NATIVE": "1"}
+        env = {**os.environ, "SHOGI_SEARCH_LIB": "/nonexistent/missing-shogi-search.so", "HASAMI_REQUIRE_NATIVE": "1"}
         required = subprocess.run(command, env=env, capture_output=True, text=True)
         self.assertNotEqual(required.returncode, 0)
         self.assertIn("Native shogi library is required", required.stderr)

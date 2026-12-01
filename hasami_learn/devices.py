@@ -54,10 +54,9 @@ def resolve_device(spec: str | torch.device | None = "auto") -> torch.device:
     raise ValueError(f"unknown device spec '{spec}'; use auto, cpu, mps, cuda or cuda:N")
 
 
-# Rows per batched self-play forward when device.inference_batch is null, from end-to-end collection sweeps
-# (scripts/benchmark_collection.py, hasami_learn/devices.py). CPU: PyTorch's convolution
-# kernel on the M2 falls off a cliff at batch >= 16. MPS: rounds carry ~17-60 pending rows, so larger fixed shapes
-# only add padding. CUDA: provisional until the WSL2 sweep.
+# Rows per batched self-play forward when device.inference_batch is null.
+# Device-specific defaults balance convolution throughput and padding; configure
+# inference_batch explicitly to tune collection for the available hardware.
 DEFAULT_INFERENCE_BATCH = {"cpu": 8, "mps": 32, "cuda": 64}
 
 

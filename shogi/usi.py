@@ -14,7 +14,7 @@ from hasami.agents import AgentCancelled, Decision, SearchLimits
 from . import create_game
 from .agents import AlphaBetaAgent
 from .gui_support import MoveCodeAgent, discover_models, load_advisor, load_strong_agent, percentage
-from .model import DECLARE
+from .model import DECLARE, Rules
 from .notation import move_to_usi, usi_to_move
 
 
@@ -68,7 +68,7 @@ class USIEngine:
     def __init__(self, *, output=None, backend='python', agents_config=None):
         self.output = output if output is not None else sys.stdout
         self.backend = backend
-        self.game = create_game(backend)
+        self.game = create_game(backend, rules=Rules(max_moves=0))
         self.options = {'Model': '', 'Mode': 'strong', 'Method': 'search', 'Level': 1,
                         'MaxNodes': 200000, 'Depth': 3, 'Engine': 'python', 'EvalFile': ''}
         self.lock = threading.RLock()
@@ -185,20 +185,32 @@ class USIEngine:
 
     def go(self, tokens):
         self._invalidate()
+        if self.game is None:
+            self.emit('info string error No valid position; send position or usinewgame')
+            self.emit('bestmove resign')
+            return
         if 'ponder' in tokens:
             self.emit('info string ponder is disabled')
             return
         options = self.options.copy()
         limits, budget = go_limits(tokens, self.game.position.turn, options['Depth'], options['MaxNodes'])
-        legal = self.game.legal_actions()
+        if self.game.outcome.terminal:
+            # The GUI adjudicates the game. Analyze an already-adjudicated root
+            # as a fresh SFEN, so both Python and native searches can continue.
+            # Ongoing roots below retain their complete repetition history.
+            snapshot = create_game(self.backend, rules=self.game.rules, sfen=self.game.sfen())
+        else:
+            snapshot = self.game.clone()
+        legal = snapshot.legal_actions()
         if not legal:
+            snapshot.close()
             self.emit('bestmove resign')
             return
         if DECLARE in legal:
+            snapshot.close()
             self.emit('bestmove win')
             return
         previous_worker = self.worker
-        snapshot = self.game.clone()
         request = _Request(self.generation, threading.Event(), legal[0], time.monotonic())
         with self.lock:
             self.request = request
@@ -279,12 +291,16 @@ class USIEngine:
 
     def position(self, tokens):
         self._invalidate()
+        previous, self.game = self.game, None
+        if previous is not None:
+            previous.close()
         if not tokens:
             raise ValueError('Missing position')
         if tokens[0] == 'startpos':
-            game, rest = create_game(self.backend), tokens[1:]
+            game, rest = create_game(self.backend, rules=Rules(max_moves=0)), tokens[1:]
         elif tokens[0] == 'sfen' and len(tokens) >= 5:
-            game, rest = create_game(self.backend, sfen=' '.join(tokens[1:5])), tokens[5:]
+            game = create_game(self.backend, rules=Rules(max_moves=0), sfen=' '.join(tokens[1:5]))
+            rest = tokens[5:]
         else:
             raise ValueError('Invalid position')
         try:
@@ -296,7 +312,6 @@ class USIEngine:
         except Exception:
             game.close()
             raise
-        self.game.close()
         self.game = game
 
     def setoption(self, tokens):
@@ -383,7 +398,9 @@ class USIEngine:
 
     def close(self):
         self._invalidate()
-        self.game.close()
+        if self.game is not None:
+            self.game.close()
+            self.game = None
         self._agent_cache.clear()
 
 

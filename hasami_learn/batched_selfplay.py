@@ -27,7 +27,7 @@ STREAM_OPPONENTS, STREAM_POLICY, STREAM_AGENT = 1, 2, 3
 
 
 def stream_prefix(run_seed: int, namespace: int, iteration: int) -> tuple[int, int, int]:
-    """Entropy prefix shared by every stream of one collection (spec section 3.1)."""
+    """Entropy prefix shared by every stream of one collection."""
     values = (int(run_seed), int(namespace), int(iteration))
     if any(v < 0 for v in values):
         raise ValueError("stream entropy must be nonnegative")
@@ -51,7 +51,7 @@ def agent_seed(prefix: tuple[int, int, int], table: int, seat: int) -> int:
 
 @dataclass
 class CollectionTiming:
-    """Counters of one collection (spec section 3.3); seconds are wall-clock.
+    """Counters of one collection; seconds are wall-clock.
 
     Phases named in ``unmeasured`` were not timed by the runner that played the collection and are reported as
     ``None``, so an unavailable measurement is never read as zero seconds.

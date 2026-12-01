@@ -77,7 +77,7 @@ SG_API size_t sg_sizeof_state(void);
 SG_API const char *sg_last_error(void);
 SG_API int32_t sg_default_rules(sg_rules *out);
 
-/* Lifecycle. sfen == NULL means the start position. Validation as in spec section 5. */
+/* Lifecycle. sfen == NULL means the start position. Invalid positions are rejected with an error status. */
 SG_API sg_game *sg_create(const sg_rules *rules, const char *sfen);
 SG_API sg_game *sg_clone(const sg_game *game);
 SG_API void sg_destroy(sg_game *game); /* NULL is a no-op */

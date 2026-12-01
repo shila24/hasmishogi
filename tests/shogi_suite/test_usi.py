@@ -123,13 +123,24 @@ class ProtocolTests(unittest.TestCase):
         best, _ = self.until('bestmove ')
         usi_to_move(create_game(), best.split()[1])
 
-    def test_illegal_position_is_atomic(self):
+    def test_rejected_position_is_not_partially_applied_and_go_is_invalid(self):
         self.send('position startpos moves 7g7f')
-        self.send('position startpos moves 7g7e')
+        self.send('position startpos moves 2g2f 3c3e')
         self.until('info string error')
-        self.send('go depth 1 movetime 100')
-        best, _ = self.until('bestmove ')
+        self.send('go depth 1 nodes 1000')
+        best, output = self.until('bestmove ')
+        self.assertEqual(best, 'bestmove resign')
+        self.assertTrue(any(line.startswith('info string error') for line in output))
+        self.assertFalse(any(line.startswith('info depth ') for line in output))
+        self.send('isready')
+        _, output = self.until('readyok')
+        self.assertFalse(any(line.startswith('bestmove ') for line in output))
+        self.send('position startpos moves 7g7f')
+        self.send('go depth 1 nodes 1000')
+        best, output = self.until('bestmove ')
+        self.assertFalse(any(line.startswith('info string error') for line in output))
         game = create_game()
+        self.addCleanup(game.close)
         game.play(usi_to_move(game, '7g7f'))
         usi_to_move(game, best.split()[1])
 

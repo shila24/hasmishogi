@@ -38,7 +38,7 @@ def _native_available() -> bool:
 
 
 class PlaneEncoder:
-    """``shogi-enc-v1``: 49 side-to-move planes of 9x9 (spec section 7)."""
+    """``shogi-enc-v1``: 49 side-to-move planes of 9x9."""
 
     encoding_id = ENCODING_ID
     num_planes = NUM_PLANES
@@ -117,7 +117,7 @@ class ShogiSpec:
     board_shape = BOARD_SHAPE
     action_size = ACTION_SIZE
     action_encoding = "shogi-label-2188-v1"
-    default_max_plies = 320  # spec section 9; the rule's max_moves (also 320) ends games as a draw at the same ply
+    default_max_plies = 320  # The default max_moves rule also ends games as a draw at this ply.
     default_encoder = ENCODING_ID
     num_players = 2
     perfect_information = True
@@ -250,7 +250,7 @@ class ShogiSpec:
         raise ValueError(f"unknown shogi baseline {spec}; use random, greedy or alphabeta:<depth>[:<ms>]")
 
     def save_record(self, game, path):
-        """Write ``shogi/records.py``'s lossless JSON format (spec section 9); resignations round-trip."""
+        """Write ``shogi/records.py``'s lossless JSON format; resignations round-trip."""
         from shogi.records import save_record
 
         path = Path(path)

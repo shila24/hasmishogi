@@ -10,16 +10,19 @@ alphazero の hasami 推論モデル。方策と局面評価を探索に使い�
 
 ## 取得と利用
 
+[インストール手順](../INSTALL_ja.md#学習済みモデル任意)の仮想環境を使います。Windows では `.venv/bin/python` を `.venv\Scripts\python.exe` に読み替えます。
+
 ```sh
-python3 scripts/download_models.py --model hasami-alphazero-iter44
+.venv/bin/python -m pip install -e ".[ai]"
+.venv/bin/python scripts/download_models.py --model hasami-alphazero-iter44
 ```
 
-`python3 launch_hasami.py` で GUI を開き、
-「モデル読込」で `models/hasami-alphazero-iter44` を指定します。推論依存は `python3 -m pip install -e '.[ai]'` で導入します。
+`.venv/bin/python launch_hasami.py` で GUI を開き、
+「モデル読込」で `models/hasami-alphazero-iter44` を指定します。
 
 ## 学習記録
 
-iteration は完了反復数、completed_epochs は実行 epoch 数です。created_at は checkpoint 作成日時、completed_by は評価時点までに学習を完了した日時の上限です。
+iteration は完了反復数、selected_epoch は配布重みの選択 epoch、completed_epochs は実行 epoch 数です。created_at は checkpoint 作成日時、completed_by は評価時点までに学習を完了した日時の上限です。
 
 ```json
 {
@@ -118,4 +121,4 @@ iteration は完了反復数、completed_epochs は実行 epoch 数です。crea
 | 2026-11-16T05:42:04.933564+00:00 | cuda:0 | alphabeta:1 | 64 simulations, 200 ms | 40 | 0–39–1 | 0.0125 | 40 | 0.0125 | 0.001306–0.109128 | 0 |
 | 2026-11-16T05:43:21.957498+00:00 | cuda:0 | alphabeta:2 | 64 simulations, 200 ms | 40 | 0–40–0 | 0.0000 | 40 | 0.0000 | 0.000000–0.087625 | 0 |
 
-区間は開始局面・席順のグループ平均を等しく重み付けします。旧形式の区間は記録された実対局数を用います。
+区間は開始局面・席順のグループ平均を等しく重み付けします。旧形式の区間は記録された実対局数を用います。表示は round half up（四捨五入）で統一し、得点率は対局数の正確な比、区間は計算値の十進表記から丸めます。

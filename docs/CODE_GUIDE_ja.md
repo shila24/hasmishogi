@@ -41,7 +41,6 @@ GUI は規則を複製せずエンジンに委譲します。学習を使わな�
 | [configs/autoloop/hasami-debug.json](../configs/autoloop/hasami-debug.json) | 設定またはスキーマ（JSON）。 |
 | [configs/autoloop/shogi-engine.json](../configs/autoloop/shogi-engine.json) | 設定またはスキーマ（JSON）。 |
 | [configs/autoloop/shogi-nnue.json](../configs/autoloop/shogi-nnue.json) | 設定またはスキーマ（JSON）。 |
-| [configs/autoloop/shogi.json](../configs/autoloop/shogi.json) | 設定またはスキーマ（JSON）。 |
 | [configs/autoloop/tiny-hasami.json](../configs/autoloop/tiny-hasami.json) | 設定またはスキーマ（JSON）。 |
 | [configs/autoloop/tiny-shogi-nnue.json](../configs/autoloop/tiny-shogi-nnue.json) | 設定またはスキーマ（JSON）。 |
 | [configs/dqn.json](../configs/dqn.json) | 設定またはスキーマ（JSON）。 |
@@ -163,7 +162,7 @@ C++20 の規則、C ABI、MCTS、将棋探索と NNUE。CMakeLists.txt と各 in
 | [docs/METHOD_ja.md](../docs/METHOD_ja.md) | 補助データまたは利用者向け文書。 |
 | [docs/MODEL_CARDS/hasami-alphazero-iter44.md](../docs/MODEL_CARDS/hasami-alphazero-iter44.md) | 補助データまたは利用者向け文書。 |
 | [docs/MODEL_CARDS/nnue-factorised.md](../docs/MODEL_CARDS/nnue-factorised.md) | 補助データまたは利用者向け文書。 |
-| [docs/MODEL_CARDS/shogi-alphazero-iter30.md](../docs/MODEL_CARDS/shogi-alphazero-iter30.md) | 補助データまたは利用者向け文書。 |
+| [docs/MODEL_CARDS/shogi-alphazero-iter270.md](../docs/MODEL_CARDS/shogi-alphazero-iter270.md) | 補助データまたは利用者向け文書。 |
 | [docs/PROGRESS_ja.md](../docs/PROGRESS_ja.md) | 補助データまたは利用者向け文書。 |
 | [docs/RESULTS.md](../docs/RESULTS.md) | 補助データまたは利用者向け文書。 |
 | [docs/SHOGIDOKORO_ja.md](../docs/SHOGIDOKORO_ja.md) | 補助データまたは利用者向け文書。 |
@@ -382,7 +381,6 @@ C++20 の規則、C ABI、MCTS、将棋探索と NNUE。CMakeLists.txt と各 in
 | [scripts/gui_smoke_shogi.py](../scripts/gui_smoke_shogi.py) | Exercise real Tk events on macOS or under xvfb-run on Linux. |
 | [scripts/inference_smoke.py](../scripts/inference_smoke.py) | Check one installed model on its initial game without mutating the game. |
 | [scripts/kill_resume_smoke.py](../scripts/kill_resume_smoke.py) | Process-kill resume test, and the verification step of a manual power-loss test. |
-| [scripts/pre-push](../scripts/pre-push) | 所有者が承認した SHA と main の更新だけを許すローカルガード。 |
 | [scripts/train_supervisor.sh](../scripts/train_supervisor.sh) | 学習を起動し、未完了なら保存済み状態から再起動します。 |
 | [scripts/usi_smoke.py](../scripts/usi_smoke.py) | Exercise a real USI subprocess and check replies against the Python shogi engine. |
 | [scripts/validate_training.sh](../scripts/validate_training.sh) | 本番学習前の native / 両 Python / CUDA / 再開の検証と記録。 |
@@ -448,7 +446,7 @@ C++20 の規則、C ABI、MCTS、将棋探索と NNUE。CMakeLists.txt と各 in
 | [tests/learn/test_evaluation.py](../tests/learn/test_evaluation.py) | Evaluation statistics, engine end reasons, and reproducible ladder tests. |
 | [tests/learn/test_game_spec.py](../tests/learn/test_game_spec.py) | Game adapters preserve Hasami contracts and support independent toy engines. |
 | [tests/learn/test_gumbel_search.py](../tests/learn/test_gumbel_search.py) | Hand-computed Gumbel search and frozen default-search regressions. |
-| [tests/learn/test_league_collection_parity.py](../tests/learn/test_league_collection_parity.py) | batched collection acceptance 5.1: reference and batched league collection produce identical data (exact, on CPU). |
+| [tests/learn/test_league_collection_parity.py](../tests/learn/test_league_collection_parity.py) | Reference and batched league collection produce identical data (exact, on CPU). |
 | [tests/learn/test_mcts.py](../tests/learn/test_mcts.py) | PUCT legality, history, batching, and resource-lifetime regressions. |
 | [tests/learn/test_model_candidate.py](../tests/learn/test_model_candidate.py) | Inference bundles remain legal and independent of optimizer and replay state. |
 | [tests/learn/test_multiplayer.py](../tests/learn/test_multiplayer.py) | Executable GameSpec v2 contracts, including simultaneous hidden decisions. |
@@ -467,7 +465,7 @@ C++20 の規則、C ABI、MCTS、将棋探索と NNUE。CMakeLists.txt と各 in
 | [tests/learn/test_resilience.py](../tests/learn/test_resilience.py) | Regression tests for checkpoint publication, recovery, and graceful stops. |
 | [tests/learn/test_resume_cleanup.py](../tests/learn/test_resume_cleanup.py) | Crash recovery must clean only owned staging files under an exclusive writer lock. |
 | [tests/learn/test_riichi_contracts.py](../tests/learn/test_riichi_contracts.py) | Contracts prepared for riichi learning: riichi-history encoder, auxiliary heads, Decision.extra, hand-end step info. |
-| [tests/learn/test_riichi_determinize.py](../tests/learn/test_riichi_determinize.py) | The riichi adapter's determinize hook (practical-play spec section 11). |
+| [tests/learn/test_riichi_determinize.py](../tests/learn/test_riichi_determinize.py) | The riichi adapter's determinize hook. |
 | [tests/learn/test_riichi_learning.py](../tests/learn/test_riichi_learning.py) | League, belief supervision and information-set search regression tests. |
 | [tests/learn/test_riichi_native_backend.py](../tests/learn/test_riichi_native_backend.py) | Native adapter fast paths, cross-backend records, search, and PPO league smoke. |
 | [tests/learn/test_schema_subset.py](../tests/learn/test_schema_subset.py) | Compare the dependency-free validator with Draft 2020-12 on packaged contracts. |
@@ -509,6 +507,7 @@ C++20 の規則、C ABI、MCTS、将棋探索と NNUE。CMakeLists.txt と各 in
 | [tests/shogi_suite/test_perft.py](../tests/shogi_suite/test_perft.py) | Compare the engine with immutable, independently generated oracle facts. |
 | [tests/shogi_suite/test_records.py](../tests/shogi_suite/test_records.py) | Lossless record replay, interoperability examples and malformed input tests. |
 | [tests/shogi_suite/test_usi.py](../tests/shogi_suite/test_usi.py) | USI subprocess integration and deterministic protocol boundary tests. |
+| [tests/shogi_suite/test_usi_protocol.py](../tests/shogi_suite/test_usi_protocol.py) | Terminal and rejected-position regressions through the public USI entry point. |
 | [tests/shogi_suite/test_usi_smoke.py](../tests/shogi_suite/test_usi_smoke.py) | Exercise the public protocol driver without optional inference dependencies. |
 | [tests/shogi_suite/vectors/README.md](../tests/shogi_suite/vectors/README.md) | 補助データまたは利用者向け文書。 |
 | [tests/shogi_suite/vectors/perft_vectors.jsonl](../tests/shogi_suite/vectors/perft_vectors.jsonl) | 補助データまたは利用者向け文書。 |

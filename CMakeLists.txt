@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
-project(hasami_lab VERSION 1.0.0 LANGUAGES CXX)
+project(hasmishogi VERSION 0.4.0 LANGUAGES CXX)
+set(HASMISHOGI_RELEASE_VERSION "v0.4.0")
 option(HASAMI_SANITIZE "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -14,8 +15,8 @@ add_executable(hasami_cli cpp/src/main.cpp)
 target_link_libraries(hasami_cli PRIVATE hasami_core)
 add_executable(hasami_native_tests cpp/tests/test_core.cpp)
 target_link_libraries(hasami_native_tests PRIVATE hasami_core hasami_native)
-# Native riichi engine (riichi/native.py). Sources are globbed so worker tasks add
-# files without editing this orchestrator-owned file: cpp/riichi/src/c_api*.cpp form the shared C ABI
+# Native riichi engine (riichi/native.py). Sources are globbed to include new
+# implementations and tests: cpp/riichi/src/c_api*.cpp form the shared C ABI
 # library, every other cpp/riichi/src/*.cpp the static core, each cpp/riichi/tests/*.cpp one ctest
 # executable, and each cpp/riichi/tools/*.cpp one tool executable.
 file(GLOB RIICHI_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/cpp/riichi/src/*.cpp)
