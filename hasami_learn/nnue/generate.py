@@ -35,6 +35,9 @@ def validate_manifest(directory, *, complete=True, deep=False):
         name = f'g{row["id"]:012d}.hlnn1'
         if row["shard"] != name or row["plies"] != len(row["moves"]) or row["reason"] not in range(1, 7):
             raise ValueError("Invalid game metadata")
+        skipped = row.get("skipped_depth_zero", 0)
+        if skipped + row["records"] > row["plies"]:
+            raise ValueError("Invalid skipped depth-zero label count")
         path = directory / name
         side = Path(str(path) + ".json")
         if row["evicted"]:
@@ -52,10 +55,13 @@ def validate_manifest(directory, *, complete=True, deep=False):
         resident += row["bytes"]
         if deep:
             for record in read_shard(path):
+                if record.depth == 0:
+                    raise ValueError("Generation contains a depth 0 label with no completed search iteration")
                 if record.game_id != row["id"] or record.ply >= row["plies"]:
                     raise ValueError("Record game identity mismatch")
     if (resident != data["resident_bytes"] or resident > settings["byte_budget"]
             or sum(r["records"] for r in rows) != data["positions"]
+            or sum(r.get("skipped_depth_zero", 0) for r in rows) != data.get("skipped_depth_zero", 0)
             or sum(r["nodes"] for r in rows) != data["nodes"]
             or dict(Counter(str(r["reason"]) for r in rows)) != data["outcomes_by_reason"]):
         raise ValueError("Generation aggregate mismatch")

@@ -457,6 +457,10 @@ def _check_training_state(loaded: LoadedCheckpoint) -> None:
         replay = loaded.directory / "replay_snapshot.npz"
         if replay.is_symlink() or sha256_file(replay) != state["replay_snapshot_sha256"]:
             raise ManifestError("checkpoint replay sha256 mismatch")
+    if "holdout_snapshot_sha256" in state:
+        holdout = loaded.directory / "holdout_snapshot.npz"
+        if holdout.is_symlink() or sha256_file(holdout) != state["holdout_snapshot_sha256"]:
+            raise ManifestError("checkpoint holdout sha256 mismatch")
 
 
 def find_resume_checkpoint(

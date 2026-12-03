@@ -3,6 +3,7 @@ from __future__ import annotations
 import ctypes as C
 import os
 import sys
+import threading
 from pathlib import Path
 from .model import Rules, Position, Outcome, MoveResult, REASONS, decode_action
 
@@ -25,7 +26,8 @@ class CState(C.Structure):
 
 class CSearch(C.Structure):
     _fields_ = [("action", C.c_int32), ("score", C.c_int32), ("depth", C.c_int32),
-                ("completed", C.c_int32), ("nodes", C.c_uint64), ("elapsed_ms", C.c_double)]
+                ("completed", C.c_int32), ("nodes", C.c_uint64), ("elapsed_ms", C.c_double),
+                ("basis", C.c_int32)]
 
 
 def pack_position(p: Position) -> CPosition:
@@ -58,6 +60,9 @@ def find_library() -> Path:
 
 def load_library():
     lib = C.CDLL(str(find_library()))
+    lib.hs_abi_version.argtypes, lib.hs_abi_version.restype = [], C.c_int32
+    if lib.hs_abi_version() != 2:
+        raise RuntimeError("Native ABI version mismatch; rebuild the library")
     signatures = {
         "hs_abi_version": ([], C.c_int32),
         "hs_last_error": ([], C.c_char_p),
@@ -71,13 +76,16 @@ def load_library():
         "hs_undo": ([C.c_void_p], C.c_int32),
         "hs_search": ([C.c_void_p, C.c_int32, C.c_int32, C.c_uint64,
                        C.POINTER(CSearch)], C.c_int32),
+        "hs_cancel_create": ([], C.c_void_p),
+        "hs_cancel_destroy": ([C.c_void_p], None),
+        "hs_cancel_stop": ([C.c_void_p], C.c_int32),
+        "hs_search_cancelable": ([C.c_void_p, C.c_int32, C.c_int32, C.c_uint64,
+                                  C.POINTER(CSearch), C.c_void_p], C.c_int32),
         "hs_perft": ([C.c_void_p, C.c_int32, C.POINTER(C.c_uint64)], C.c_int32),
     }
     for name, (args, result) in signatures.items():
         fn = getattr(lib, name)
         fn.argtypes, fn.restype = args, result
-    if lib.hs_abi_version() != 1:
-        raise RuntimeError("Native ABI version mismatch; rebuild the library")
     for name, struct in (("position", CPosition), ("rules", CRules),
                          ("state", CState), ("search_result", CSearch)):
         fn = getattr(lib, "hs_sizeof_" + name)
@@ -172,13 +180,41 @@ class NativeGame:
         self._check(self._lib.hs_history(self._open(), out, size))
         return [unpack_position(p).key() for p in out]
 
-    def search(self, depth=3, time_ms=1000, node_limit=200000) -> dict:
-        from .agents import SearchLimits
+    def search(self, depth=3, time_ms=1000, node_limit=200000, *, cancel=None) -> dict:
+        from .agents import Decision, SearchLimits, check_cancel
         SearchLimits(depth, time_ms, node_limit)
+        if cancel is not None and cancel.is_set() and self.outcome.terminal:
+            check_cancel(cancel)
         out = CSearch()
-        self._check(self._lib.hs_search(self._open(), depth, time_ms, node_limit, C.byref(out)))
-        return dict(action=out.action, score=out.score, depth=out.depth, nodes=out.nodes,
-                    elapsed_ms=out.elapsed_ms, completed=bool(out.completed))
+        if cancel is None:
+            self._check(self._lib.hs_search(self._open(), depth, time_ms, node_limit, C.byref(out)))
+        else:
+            token = self._lib.hs_cancel_create()
+            if not token:
+                self._error()
+            done = threading.Event()
+            def watch():
+                while not done.wait(.002):
+                    if cancel.is_set():
+                        self._lib.hs_cancel_stop(token)
+                        return
+            watcher = threading.Thread(target=watch, name="hasami-search-cancel", daemon=True)
+            try:
+                if cancel.is_set():
+                    self._check(self._lib.hs_cancel_stop(token))
+                watcher.start()
+                self._check(self._lib.hs_search_cancelable(
+                    self._open(), depth, time_ms, node_limit, C.byref(out), token))
+            finally:
+                done.set()
+                if watcher.ident is not None:
+                    watcher.join()
+                self._lib.hs_cancel_destroy(token)
+        result = dict(action=out.action, score=out.score, depth=out.depth, nodes=out.nodes,
+                      elapsed_ms=out.elapsed_ms, completed=bool(out.completed),
+                      basis=("static", "partial", "iteration")[out.basis])
+        check_cancel(cancel, decision=Decision(**result))
+        return result
 
     def perft(self, depth: int) -> int:
         from .model import require_int

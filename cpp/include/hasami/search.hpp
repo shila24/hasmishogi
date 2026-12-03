@@ -11,6 +11,7 @@ struct SearchLimits {
     std::uint64_t node_limit = 200000;
     void validate() const;
 };
+enum class DecisionBasis { Static = 0, Partial = 1, Iteration = 2 };
 struct SearchResult {
     int action = -1;
     int score = 0;
@@ -18,6 +19,7 @@ struct SearchResult {
     std::uint64_t nodes = 0;
     double elapsed_ms = 0;
     bool completed = false;
+    DecisionBasis basis = DecisionBasis::Static;
 };
 // Agents may inspect and copy a game, but must not mutate the authoritative game.
 class IAgent {
@@ -28,6 +30,8 @@ public:
 };
 class AlphaBetaAgent final : public IAgent {
 public:
+    // Budgets and cancellation retain the deepest iteration or finished root.
+    // With no finished root, use capture ordering and the root static evaluation.
     SearchResult choose(const Game& game, const SearchLimits& limits,
                         const std::atomic_bool* cancel = nullptr) override;
 };

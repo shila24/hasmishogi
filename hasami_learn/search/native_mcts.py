@@ -62,6 +62,7 @@ def _load_path(path: str):
             "mz_last_error": ([p, n], i),
             "mz_create": ([i, i, d, d], p),
             "mz_draw_policy": ([p, d, C.c_uint32], i),
+            "mz_fpu": ([p, i, d], i),
             "mz_destroy": ([p], None),
             "mz_add_hasami": ([p, p, n, p, n, p, n], i),
             "mz_add_shogi": ([p, C.c_char_p, n, p, n, p, n, i], i),
@@ -77,7 +78,7 @@ def _load_path(path: str):
         for name, (args, result) in signatures.items():
             function = getattr(lib, name)
             function.argtypes, function.restype = args, result
-        if lib.mz_abi_version() != 3:
+        if lib.mz_abi_version() != 4:
             raise RuntimeError("Native MCTS ABI version mismatch; rebuild the library")
         return lib
     except (OSError, AttributeError) as exc:
@@ -142,6 +143,8 @@ class NativeMCTS:
             reasons = draw_reasons_for(self.spec, self.config.draw_reasons)
             reason_bits = int("repetition" in reasons) | (int("max_moves" in reasons) << 1)
             self._check(self._lib.mz_draw_policy(handle, self.config.draw_value, reason_bits))
+            self._check(self._lib.mz_fpu(handle, int(self.config.fpu_reduction is not None),
+                                       self.config.fpu_reduction or 0.0))
             for game in games:
                 moves = np.ascontiguousarray(game.moves, dtype=np.int32)
                 rules, initial = game.rules, game.initial

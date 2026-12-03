@@ -260,6 +260,8 @@ def _finish(spec, table: _Table) -> None:
     trajectory.winner = getattr(game.outcome, "winner", -2)
     trajectory.reason = ("max_plies" if trajectory.truncated and not (last and last.truncated)
                          else (last.info.get("reason", game.outcome.reason) if last else game.outcome.reason))
+    if trajectory.truncated and not (last and last.truncated):
+        trajectory.record_cap(spec, game)
     trajectory.draw_value = current_draw_value()
     trajectory.draw_reasons = current_draw_reasons(spec)
     table.done = True
@@ -267,7 +269,8 @@ def _finish(spec, table: _Table) -> None:
 
 def run_table_games(tables: Sequence[TableRequest], encoder, *, spec=None, backend: str = "python",
                     max_plies: int | None = None, limits=None, cancel=None,
-                    timing: CollectionTiming | None = None) -> list[Trajectory]:
+                    timing: CollectionTiming | None = None, truncation_adjudication: str = "none",
+                    truncation_lead_value: float = 1.0) -> list[Trajectory]:
     """Play every table to the end; per table the result equals ``run_table_game`` with the same seats."""
     spec = as_v2(spec or get_spec())
     timing = timing if timing is not None else CollectionTiming()
@@ -286,7 +289,9 @@ def run_table_games(tables: Sequence[TableRequest], encoder, *, spec=None, backe
                 raise ValueError("seed must be a nonnegative integer")
             game = spec.create_game(backend, None, seed=request.seed)
             trajectory = Trajectory(game_id=spec.game_id, num_players=spec.num_players,
-                                    rewards=[0.0] * spec.num_players, seed=request.seed)
+                                    rewards=[0.0] * spec.num_players, seed=request.seed,
+                                    truncation_adjudication=truncation_adjudication,
+                                    truncation_lead_value=truncation_lead_value)
             states.append(_Table(request, game, trajectory, done=bool(game.outcome.terminal)))
             if states[-1].done:
                 _finish(spec, states[-1])

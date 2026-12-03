@@ -440,24 +440,21 @@ class ReviewRegressionTests(unittest.TestCase):
     def test_loader_rejects_wrong_player_count(self):
         import json
         from pathlib import Path
+        import tempfile
 
-        from hasami_learn.manifest import MANIFEST_FILE, ManifestError, load_checkpoint, resolve_checkpoint_dir
+        from hasami_learn.manifest import MANIFEST_FILE, ManifestError, ModelManifest, load_checkpoint, save_checkpoint
+        from hasami_learn.networks.mlp import MlpNet
 
-        directory = resolve_checkpoint_dir(Path("runs/alphazero-mps-demo")) if Path("runs/alphazero-mps-demo").exists() else None
-        if directory is None:
-            self.skipTest("demo checkpoint not present")
-        manifest = json.loads((directory / MANIFEST_FILE).read_text())
-        manifest["num_players"] = 3
-        from unittest.mock import patch
-        original = Path.read_text
-
-        def fake_read_text(self, *args, **kwargs):
-            if self.name == MANIFEST_FILE and self.parent == directory:
-                return json.dumps(manifest)
-            return original(self, *args, **kwargs)
-
-        with patch.object(Path, "read_text", fake_read_text):
-            with self.assertRaises(ManifestError):
+        with tempfile.TemporaryDirectory() as temporary:
+            model = MlpNet(head="policy_value", num_planes=9, hidden=4, layers=1)
+            metadata = ModelManifest(algorithm="reinforce", encoding_id="hasami-enc-v1", num_planes=9,
+                                     network={"name": "mlp", "params": {"hidden": 4, "layers": 1}, "head": "policy_value"})
+            directory = save_checkpoint(Path(temporary) / "checkpoint", model, metadata, {}, {"iteration": 0})
+            load_checkpoint(directory, "cpu", build_network=False)
+            manifest = json.loads((directory / MANIFEST_FILE).read_text())
+            manifest["num_players"] = 3
+            (directory / MANIFEST_FILE).write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ManifestError, "num_players"):
                 load_checkpoint(directory, "cpu", build_network=False)
 
     def test_v2_record_survives_load_save_load(self):

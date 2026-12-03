@@ -4,7 +4,7 @@ import time
 
 from hasami.agents import Decision, SearchLimits, check_cancel
 
-from .mechanics import MOVEMENT
+from .mechanics import MOVEMENT, apply_move, attacked
 from .model import K, UNPROMOTED, DECLARE, decode_move
 
 MATERIAL = (0, 100, 300, 320, 450, 550, 800, 1000, 0)
@@ -67,6 +67,19 @@ class GreedyAgent:
         return Decision(action, -score, depth=1, nodes=len(actions))
 
 
+def static_move(game, actions=None):
+    """Rank declaration, material gain, checks, then quiet moves without search."""
+    p = game.position
+    def key(code):
+        if code == DECLARE:
+            return (-WIN, 0, code)
+        board, hands = list(p.board), [list(hand) for hand in p.hands]
+        apply_move(board, hands, p.turn, code)
+        check = attacked(board, board.index(K + 16 * (1 - p.turn)), p.turn)
+        return (-material_gain(game, code), -int(check), code)
+    return min(game.legal_actions() if actions is None else actions, key=key)
+
+
 class _BudgetExpired(Exception):
     pass
 
@@ -75,13 +88,14 @@ class _Search:
     def __init__(self, limits, cancel, start):
         self.limits, self.cancel, self.start = limits, cancel, start
         self.nodes = 0
+        self.partial = None
 
     def elapsed(self):
         return (time.monotonic() - self.start) * 1000
 
     def check(self):
-        check_cancel(self.cancel)
-        if self.nodes >= self.limits.node_limit or self.elapsed() >= self.limits.time_ms:
+        if ((self.cancel is not None and self.cancel.is_set())
+                or self.nodes >= self.limits.node_limit or self.elapsed() >= self.limits.time_ms):
             raise _BudgetExpired
 
     def search(self, game, depth, alpha, beta, ply):
@@ -108,6 +122,8 @@ class _Search:
                 game.undo()
             if score > best:
                 best, action = score, code
+            if ply == 0:
+                self.partial = best, action
             alpha = max(alpha, score)
             if alpha >= beta:
                 break
@@ -121,14 +137,16 @@ class AlphaBetaAgent:
     R=1000, K=0; every promoted piece gains 200. Each friendly piece
     adjacent to its king adds 8 for king safety. Terminal wins score
     1,000,000 minus distance. No evaluation term was learned or tuned.
-    Time is a cooperative budget checked between nodes and moves; an
-    unfinished iteration keeps the last completed result (or a legal fallback).
+    Budgets and cancellation bind from depth one. An interrupted first iteration
+    selects its best finished root, or a bounded static ordering if none finished.
+    Later interruptions retain the last completed iteration. Cancellation raises
+    AgentCancelled carrying that decision; budget expiry returns it.
     """
     def choose(self, game, limits: SearchLimits, cancel=None) -> Decision:
         start = time.monotonic()
-        check_cancel(cancel)
         actions = game.legal_actions()
         if not actions:
+            check_cancel(cancel)
             raise ValueError("No legal action is available")
         search = _Search(limits, cancel, start)
         action, score, completed_depth = actions[0], evaluate(game), 0
@@ -142,9 +160,18 @@ class AlphaBetaAgent:
                 action, score, completed_depth = candidate, candidate_score, depth
         finally:
             work.close()
-        check_cancel(cancel)
-        return Decision(action, score, completed_depth, search.nodes, search.elapsed(),
-                        completed_depth == limits.max_depth)
+        basis = "iteration"
+        if not completed_depth:
+            if search.partial is not None:
+                score, action = search.partial
+                basis = "partial"
+            else:
+                action = static_move(game, actions)
+                basis = "static"
+        decision = Decision(action, score, completed_depth, search.nodes, search.elapsed(),
+                            completed_depth == limits.max_depth, basis=basis)
+        check_cancel(cancel, decision=decision)
+        return decision
 
 
 def native_baseline(spec):

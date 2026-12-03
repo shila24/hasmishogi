@@ -52,7 +52,7 @@ class NativeLoaderTests(unittest.TestCase):
         symbols = ["ss_abi_version"] + ["ss_sizeof_" + s.__name__[3:] for s in structures]
         for symbol in symbols:
             lib = mock.Mock()
-            lib.ss_abi_version.return_value = 1
+            lib.ss_abi_version.return_value = 2
             for structure in structures:
                 getattr(lib, "ss_sizeof_" + structure.__name__[3:]).return_value = C.sizeof(structure)
             getattr(lib, symbol).return_value += 1
@@ -251,8 +251,10 @@ class SearchTests(unittest.TestCase):
         event = threading.Event()
         event.set()
         agent = bridge.AlphaBetaCppAgent(hash_mb=1)
-        with self.assertRaises(AgentCancelled):
+        with self.assertRaises(AgentCancelled) as caught:
             agent.choose(game, SearchLimits(), event)
+        stopped = caught.exception.decision
+        self.assertEqual((stopped.depth, stopped.nodes, stopped.basis), (0, 0, "static"))
         event.clear()
         with bridge.NativeSearch(game, hash_mb=1) as search:
             original = search._lib.ss_go
@@ -265,8 +267,9 @@ class SearchTests(unittest.TestCase):
                     future = pool.submit(search.go, depth=64, cancel=event)
                     self.assertTrue(entered.wait(5))
                     event.set()
-                    with self.assertRaises(AgentCancelled):
+                    with self.assertRaises(AgentCancelled) as caught:
                         future.result(timeout=5)
+                    self.assertIn(caught.exception.decision.action, game.legal_actions())
                 entered.clear()
                 with ThreadPoolExecutor(1) as pool:
                     future = pool.submit(search.go, depth=64)
@@ -339,10 +342,13 @@ class SearchTests(unittest.TestCase):
             decisions.append(decision)
             if decision.depth == 3:
                 cancel.set()
-        with self.assertRaises(AgentCancelled):
+        with self.assertRaises(AgentCancelled) as caught:
             bridge.AlphaBetaCppAgent(hash_mb=1).choose(
                 game, SearchLimits(64, 30000, 2**64-1), cancel,
                 on_iteration=cancel_after_iteration)
+        result = caught.exception.decision
+        self.assertGreaterEqual(result.depth, 3)
+        self.assertEqual(result.basis, "iteration")
         self.assertGreaterEqual(decisions[-1].depth, 3)
         self.assertTrue(all(game.is_legal(decision.action) for decision in decisions))
         self.assertEqual(snapshot(game), before)
@@ -387,8 +393,10 @@ class NNUESearchTests(unittest.TestCase):
                 for _ in range(2):
                     self.assertIn(agent.choose(game, limits).action, game.legal_actions())
                 cancel = threading.Event(); cancel.set()
-                with self.assertRaises(AgentCancelled):
+                with self.assertRaises(AgentCancelled) as caught:
                     agent.choose(game, limits, cancel)
+                result = caught.exception.decision
+                self.assertEqual((result.depth, result.nodes, result.basis), (0, 0, "static"))
             finally:
                 agent.close()
             self.assertEqual(snapshot(game), before)

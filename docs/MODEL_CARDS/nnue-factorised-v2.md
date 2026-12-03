@@ -1,4 +1,4 @@
-# nnue-factorised
+# nnue-factorised-v2
 
 English summary: Model identity, training record, usage and recorded evaluations.
 
@@ -14,10 +14,10 @@ NNUE: `hlnn-kp-v1:w256:32:32:f32:cp600`、特徴量 `hlnn-kp-v1`。ネイティ�
 
 ```sh
 .venv/bin/python -m pip install -e ".[ai]"
-.venv/bin/python scripts/download_models.py --model nnue-factorised
+.venv/bin/python scripts/download_models.py --model nnue-factorised-v2
 ```
 
-将棋 GUI の対局者一覧で `nnue-factorised` を選択します。「モデル読込」から `models/nnue-factorised` も指定できます。
+将棋 GUI の対局者一覧で `nnue-factorised-v2` を選択します。「モデル読込」から `models/nnue-factorised-v2` も指定できます。
 ネイティブエンジンを `.venv/bin/python scripts/build_native.py` でビルドし、`.venv/bin/python launch_shogi.py --backend cpp` で GUI を起動します。
 将棋所 / ShogiGUI のエンジン設定は `Engine=alphabeta-cpp`、`Mode=strong`、`Model=<empty>` とします。
 
@@ -25,7 +25,7 @@ NNUE: `hlnn-kp-v1:w256:32:32:f32:cp600`、特徴量 `hlnn-kp-v1`。ネイティ�
 setoption name Engine value alphabeta-cpp
 setoption name Mode value strong
 setoption name Model value <empty>
-setoption name EvalFile value models/nnue-factorised/weights.hlnnw1
+setoption name EvalFile value models/nnue-factorised-v2/weights.hlnnw1
 isready
 ```
 
@@ -41,16 +41,16 @@ iteration は完了反復数、selected_epoch は配布重みの選択 epoch、c
   "architecture": "hlnn-kp-v1:w256:32:32:f32:cp600",
   "factorised": true,
   "batch_size": 1024,
-  "best_validation_loss": 0.5757099675982699,
+  "best_validation_loss": 0.5311071905958017,
   "seed": 5151,
-  "train_records": 3262475,
-  "validation_records": 357220,
-  "train_loss": 0.5533698927935875,
-  "validation_loss": 0.5757099675982699,
-  "teacher_correlation": 0.8754297275342816,
-  "completed_by": "2026-11-15T16:03:00.513890+00:00",
-  "source_config_sha256": "7797f1d7c7f0b6eadb1d5bb6821281e9bb52b861442f50b0a30814e96f55968f",
-  "source_metrics_sha256": "1aab7b4c222ecfbc12ba9cf54fa5bf8c328b7d054aab0b00bc2d757dc4670532"
+  "train_records": 3000452,
+  "validation_records": 331774,
+  "train_loss": 0.5019140160735306,
+  "validation_loss": 0.5311071905958017,
+  "teacher_correlation": 0.9324465093398004,
+  "completed_by": "2026-12-03T04:40:37.778425+00:00",
+  "source_config_sha256": "20bdb0dfc7c330801ae0913df12597224195902735915e1d3fbe80f93eb6dc53",
+  "source_metrics_sha256": "0393de263c5218c9b924d61f6367654baf597e629b907cd59f960ade82b575b9"
 }
 ```
 
@@ -61,7 +61,7 @@ iteration は完了反復数、selected_epoch は配布重みの選択 epoch、c
   "amp": "off",
   "architecture": "hlnn-kp-v1:w256:32:32:f32:cp600",
   "batch_size": 1024,
-  "best_validation_loss": 0.5757099675982699,
+  "best_validation_loss": 0.5311071905958017,
   "completed_epochs": 3,
   "correlation_clip": 3000.0,
   "device": "cuda",
@@ -88,16 +88,16 @@ iteration は完了反復数、selected_epoch は配布重みの選択 epoch、c
 }
 ```
 
-設定 SHA256: `458206bf4f0d7374ead4c5f38ab3885c306dc5d2a01a4c52351205f79b87c823`
+設定 SHA256: `a46e952fb47ba199da6f997fc4950ee2e1eb13962bb93ab652c6556c46d6d1ec`
 
 ## 評価
 
-評価 SHA256: `7d2566d0c78caa35acf3300314d8810a6e92e36838a3a2710f5de655bfb52a27`
+評価 SHA256: `f29475bc2358b429372ddedfef89e52f9d20aeb527d1d35178312e634c5c1341`
 
 | 日付 | 装置 | 対戦相手 | 探索予算 | 対局数 | 勝–敗–分 | 得点率 | 有効標本数 | 有効得点率 | Wilson 95% 区間 | 打切り数 |
 | --- | --- | --- | --- | ---: | --- | ---: | ---: | ---: | --- | ---: |
-| 2026-11-15T16:03:00.513890+00:00 | cpu | hand-written evaluator | 1000 nodes | 400 | 129–205–66 | 0.4050 | 400 | 0.4050 | 0.358017–0.453790 | 0 |
-| 2026-11-15T16:09:20.590887+00:00 | cpu | hand-written evaluator | 10000 nodes | 400 | 72–326–2 | 0.1825 | 400 | 0.1825 | 0.147727–0.223314 | 0 |
-| 2026-11-15T16:10:27.835662+00:00 | cpu | hand-written evaluator | 10 ms | 400 | 105–246–49 | 0.3238 | 400 | 0.3238 | 0.279760–0.371094 | 0 |
+| 2026-12-03T04:40:37.778425+00:00 | cpu | hand-written evaluator | 1000 nodes | 400 | 156–237–7 | 0.3988 | 400 | 0.3988 | 0.351947–0.447479 | 0 |
+| 2026-12-03T04:47:07.125553+00:00 | cpu | hand-written evaluator | 10000 nodes | 400 | 140–259–1 | 0.3513 | 400 | 0.3513 | 0.306085–0.399245 | 0 |
+| 2026-12-03T04:48:06.616355+00:00 | cpu | hand-written evaluator | 10 ms | 400 | 139–258–3 | 0.3513 | 400 | 0.3513 | 0.306085–0.399245 | 0 |
 
 区間は開始局面・席順のグループ平均を等しく重み付けします。旧形式の区間は記録された実対局数を用います。表示は round half up（四捨五入）で統一し、得点率は対局数の正確な比、区間は計算値の十進表記から丸めます。

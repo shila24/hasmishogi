@@ -370,7 +370,7 @@ class WorkerRetirementTests(unittest.TestCase):
 
 class CompletedDepthTests(unittest.TestCase):
     def check_fixed_nodes(self, backend):
-        for depth, nodes, completed_depth in ((4, 32, 1), (3, 335, 2)):
+        for depth, nodes, completed_depth, used_nodes in ((4, 10, 0, 10), (4, 32, 1, 32), (3, 335, 2, 335)):
             with self.subTest(backend=backend, nodes=nodes):
                 output = io.StringIO()
                 engine = USIEngine(output=output, backend=backend)
@@ -383,9 +383,12 @@ class CompletedDepthTests(unittest.TestCase):
                     depths = [int(row[2]) for row in info]
                     self.assertEqual(max(depths), completed_depth)
                     self.assertEqual(depths, sorted(depths), 'Completed depth must never regress')
-                    self.assertEqual(int(info[-1][4]), nodes, 'Nodes must include all choose calls')
-                    self.assertEqual(info[-1][-1], '5i6h')
-                    self.assertEqual(lines[-1], 'bestmove 5i6h')
+                    self.assertEqual(int(info[-1][4]), used_nodes, 'Nodes must count actual work across choose calls')
+                    expected = '9g9f' if nodes == 10 else '5i6h'
+                    self.assertEqual(info[-1][-1], expected)
+                    self.assertEqual(lines[-1], 'bestmove ' + expected)
+                    basis = 'partial' if completed_depth == 0 else 'iteration'
+                    self.assertIn('info string decision basis ' + basis, lines)
                 finally:
                     engine.close()
 

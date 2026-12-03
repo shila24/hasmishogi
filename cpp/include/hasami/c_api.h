@@ -13,7 +13,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-#define HS_ABI_VERSION 1
+#define HS_ABI_VERSION 2
 /* All functions use the cdecl convention. Handles are opaque and not thread-safe. */
 typedef struct {
     uint64_t black_lo, black_hi, white_lo, white_hi;
@@ -31,6 +31,7 @@ typedef struct {
     int32_t action, score, depth, completed;
     uint64_t nodes;
     double elapsed_ms;
+    int32_t basis; /* 0 static, 1 partial, 2 iteration */
 } hs_search_result;
 HS_API int32_t hs_abi_version(void);
 HS_API int32_t hs_sizeof_position(void);
@@ -51,6 +52,12 @@ HS_API int32_t hs_play(void* handle, int32_t action);
 HS_API int32_t hs_undo(void* handle);
 HS_API int32_t hs_search(const void* handle, int32_t depth, int32_t time_ms,
                          uint64_t node_limit, hs_search_result* out);
+/* Cancellation tokens may be stopped concurrently; destroy only after search returns. */
+HS_API void* hs_cancel_create(void);
+HS_API void hs_cancel_destroy(void* token);
+HS_API int32_t hs_cancel_stop(void* token);
+HS_API int32_t hs_search_cancelable(const void* handle, int32_t depth, int32_t time_ms,
+                                   uint64_t node_limit, hs_search_result* out, const void* token);
 HS_API int32_t hs_perft(const void* handle, int32_t depth, uint64_t* out);
 #ifdef __cplusplus
 }

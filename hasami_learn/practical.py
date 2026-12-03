@@ -287,6 +287,7 @@ class ProxyAgent:
 
 def proxy_distributions(agents, games, cancel=None, priors=None, q_values=None):
     """Share root/one-ply batches and MCTS batches across independent games."""
+    from .inference import stored_fpu_params
     if len(agents) != len(games):
         raise ValueError("one proxy per game is required")
     result, rows = [None] * len(games), {}
@@ -310,7 +311,9 @@ def proxy_distributions(agents, games, cancel=None, priors=None, q_values=None):
         for budget in budgets:
             selected = [i for i in indices if agents[i].params.get("simulations", 0) == budget]
             search = MCTS(batched_evaluator(evaluator.network, evaluator.device, "off"), evaluator.encoder,
-                          MctsConfig(simulations=budget, add_noise=False), np.random.default_rng(0), spec=evaluator.spec)
+                          MctsConfig(simulations=budget, add_noise=False,
+                                     **stored_fpu_params(getattr(evaluator, "manifest", None))),
+                          np.random.default_rng(0), spec=evaluator.spec)
             searched = search.run_many([games[i] for i in selected], cancel=cancel)
             for index, found in zip(selected, searched):
                 for a in qs[index]:
@@ -326,6 +329,7 @@ def proxy_distributions(agents, games, cancel=None, priors=None, q_values=None):
                 depth = agent.params.get("depth", 1)
                 fixed_limits = SearchLimits(depth, 3600000, (limits or SearchLimits()).node_limit)
                 best = baseline.choose(snapshot, fixed_limits, cancel).action
+                check_cancel(cancel)
             finally:
                 snapshot.close()
             if best not in rows[index]:

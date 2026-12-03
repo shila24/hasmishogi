@@ -153,7 +153,7 @@ struct GameData {
     int winner{-2}, reason{}, plies{};
     std::vector<int> moves;
     std::vector<ss::nnue::Record> records;
-    std::uint64_t count{};
+    std::uint64_t count{}, skipped_depth_zero{};
     std::string hash, side_hash;
     bool evicted{};
 };
@@ -170,12 +170,13 @@ GameData play(const Config& c, std::uint64_t id, ss::Searcher& search) {
         ss::Limits limits; limits.depth=c.depth; limits.nodes=c.nodes;
         if (c.temperature>0) limits.multipv=0;
         const auto result=search.go(root,limits);
+        if (!result.depth) ++data.skipped_depth_zero;
         if (std::find(legal.begin(),legal.end(),result.move)==legal.end()) throw shogi::Error("Illegal search move");
         const auto& p=root.position.board();
         const bool check=root.position.check();
         const bool capture=result.move<shogi::drop_base && p.board[(result.move/2)%81]!=0;
         data.nodes+=result.nodes;
-        if ((!c.quiet_check || !check) && (!c.quiet_capture || !capture)) {
+        if (result.depth > 0 && (!c.quiet_check || !check) && (!c.quiet_capture || !capture)) {
             ss::nnue::Record row;
             row.position=p; row.score=result.score; row.depth=static_cast<std::uint16_t>(result.depth);
             row.nodes=result.nodes; row.best_move=static_cast<std::uint16_t>(result.move);
@@ -215,14 +216,23 @@ std::string marker(const GameData& d) {
     out << d.id << ' ' << d.seed << ' ' << d.count << ' ' << d.winner << ' ' << d.reason << ' '
         << d.plies << ' ' << d.nodes << ' ' << d.bytes << ' ' << d.hash << ' ' << d.side_hash << '\n';
     for (int move:d.moves) out << move << ' ';
-    out << '\n'; return out.str();
+    out << '\n' << d.skipped_depth_zero << '\n'; return out.str();
 }
 GameData recover(const fs::path& path) {
     std::istringstream in(read_text(path)); GameData d;
     in >> d.id >> d.seed >> d.count >> d.winner >> d.reason >> d.plies >> d.nodes >> d.bytes >> d.hash >> d.side_hash;
     if (!in || d.plies<1 || d.plies>10000 || d.hash.size()!=64 || d.side_hash.size()!=64) throw shogi::Error("Invalid commit marker");
     for (int i=0;i<d.plies;++i) { int move=-1; in>>move; if (!in || move<0 || move>shogi::declare) throw shogi::Error("Invalid committed move"); d.moves.push_back(move); }
-    in>>std::ws; if (!in.eof()) throw shogi::Error("Trailing commit fields");
+    // Older commit markers omit the skipped-label counter.
+    in>>std::ws;
+    if (!in.eof()) {
+        in>>d.skipped_depth_zero;
+        if (!in || d.skipped_depth_zero>static_cast<std::uint64_t>(d.plies)
+            || d.count+d.skipped_depth_zero>static_cast<std::uint64_t>(d.plies))
+            throw shogi::Error("Invalid skipped-label counter");
+        in>>std::ws;
+        if (!in.eof()) throw shogi::Error("Trailing commit fields");
+    }
     return d;
 }
 std::string settings(const Config& c, const std::string& evaluator, const std::string& hash) {
@@ -241,7 +251,7 @@ public:
     Config config;
     std::vector<GameData> games;
     std::string identity;
-    std::uint64_t resident{}, positions{}, nodes{};
+    std::uint64_t resident{}, positions{}, nodes{}, skipped_depth_zero{};
     std::chrono::steady_clock::time_point start=std::chrono::steady_clock::now();
     std::size_t initial_count{};
     explicit Run(Config c, std::string id) : config(std::move(c)), identity(std::move(id)) {
@@ -271,7 +281,7 @@ public:
                 if (ss::binary::file_hash(shard.string())!=d.hash || ss::binary::file_hash(shard.string()+".json")!=d.side_hash) throw shogi::Error("Committed shard corruption");
                 resident+=d.bytes;
             }
-            positions+=d.count; nodes+=d.nodes; games.push_back(std::move(d));
+            positions+=d.count; nodes+=d.nodes; skipped_depth_zero+=d.skipped_depth_zero; games.push_back(std::move(d));
             const auto pending=config.out/(name+".pending");
             if (fs::exists(pending)) {
                 if (read_text(pending)!=identity+"\n") throw shogi::Error("Pending shard ownership mismatch");
@@ -322,7 +332,7 @@ public:
         atomic_text(config.out/(name+".commit"),marker(d));
         fs::remove(config.out/(name+".pending")); sync(config.out,true);
         d.records.clear(); d.records.shrink_to_fit();
-        resident+=d.bytes; positions+=d.count; nodes+=d.nodes; games.push_back(std::move(d)); evict();
+        resident+=d.bytes; positions+=d.count; nodes+=d.nodes; skipped_depth_zero+=d.skipped_depth_zero; games.push_back(std::move(d)); evict();
         if (games.size()%32==0 || games.size()==config.games) manifest();
         std::cout << "completed " << games.size() << " games " << positions << " positions\n" << std::flush;
     }
@@ -331,7 +341,7 @@ public:
         std::ostringstream out;
         out << std::setprecision(17) << "{\"format\":\"hlnn-run-v1\",\"status\":\"" << (games.size()==config.games?"complete":"partial")
             << "\",\"settings\":" << identity << ",\"threads\":" << config.threads << ",\"completed_games\":" << games.size()
-            << ",\"positions\":" << positions << ",\"nodes\":" << nodes << ",\"resident_bytes\":" << resident
+            << ",\"positions\":" << positions << ",\"skipped_depth_zero\":" << skipped_depth_zero << ",\"nodes\":" << nodes << ",\"resident_bytes\":" << resident
             << ",\"session_seconds\":" << elapsed << ",\"session_games\":" << games.size()-initial_count << ",\"games\":[";
         std::map<int,int> reasons;
         std::uint64_t session_positions=0;
@@ -339,6 +349,7 @@ public:
             const auto& d=games[i]; ++reasons[d.reason]; if (i>=initial_count) session_positions+=d.count;
             if (i) out << ',';
             out << "{\"id\":" << d.id << ",\"seed\":" << d.seed << ",\"records\":" << d.count << ",\"winner\":" << d.winner
+                << ",\"skipped_depth_zero\":" << d.skipped_depth_zero
                 << ",\"reason\":" << d.reason << ",\"plies\":" << d.plies << ",\"nodes\":" << d.nodes << ",\"bytes\":" << d.bytes
                 << ",\"sha256\":" << quoted(d.hash) << ",\"sidecar_sha256\":" << quoted(d.side_hash)
                 << ",\"shard\":" << quoted(stem(d.id)+".hlnn1") << ",\"evicted\":" << (d.evicted?"true":"false") << ",\"moves\":[";

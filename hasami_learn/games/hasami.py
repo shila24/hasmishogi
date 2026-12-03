@@ -146,6 +146,11 @@ class HasamiSpec:
         return [0.0 if game.outcome.winner == -1 else 1.0 if p == game.outcome.winner else -1.0
                 for p in range(self.num_players)]
 
+    def unfinished_scores(self, game):
+        """Return captures in black/white order through the shared position API."""
+        position = game.position
+        return [position.captures(player) for player in range(self.num_players)]
+
     def resolve_backend(self, spec):
         if spec in ("python", "cpp"):
             return spec

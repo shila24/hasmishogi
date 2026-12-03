@@ -98,12 +98,29 @@ int32_t hs_undo(void* handle) {
 }
 int32_t hs_search(const void* handle, int32_t depth, int32_t time_ms,
                   uint64_t node_limit, hs_search_result* out) {
+    return hs_search_cancelable(handle, depth, time_ms, node_limit, out, nullptr);
+}
+void* hs_cancel_create(void) {
+    try { error.clear(); return new std::atomic_bool(false); }
+    catch (...) { store_exception(); return nullptr; }
+}
+void hs_cancel_destroy(void* token) { delete static_cast<std::atomic_bool*>(token); }
+int32_t hs_cancel_stop(void* token) {
+    try {
+        error.clear();
+        if (!token) throw std::invalid_argument("Null cancellation token");
+        static_cast<std::atomic_bool*>(token)->store(true); return 0;
+    } catch (...) { store_exception(); return -1; }
+}
+int32_t hs_search_cancelable(const void* handle, int32_t depth, int32_t time_ms,
+                            uint64_t node_limit, hs_search_result* out, const void* token) {
     try {
         error.clear();
         if (!out) throw std::invalid_argument("Null search output");
         hasami::AlphaBetaAgent agent;
-        auto r = agent.choose(game(handle), {depth, time_ms, node_limit});
-        *out = {r.action, r.score, r.depth, r.completed ? 1 : 0, r.nodes, r.elapsed_ms};
+        auto r = agent.choose(game(handle), {depth, time_ms, node_limit},
+                              static_cast<const std::atomic_bool*>(token));
+        *out = {r.action, r.score, r.depth, r.completed ? 1 : 0, r.nodes, r.elapsed_ms, static_cast<int32_t>(r.basis)};
         return 0;
     } catch (...) { store_exception(); return -1; }
 }

@@ -172,6 +172,21 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        },
+        "capped_adjudicated_seat0": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Runner-capped games with seat 0 leading under score adjudication."
+        },
+        "capped_adjudicated_seat1": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Runner-capped games with seat 1 leading under score adjudication."
+        },
+        "capped_left_level": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Runner-capped games with equal or unavailable scores under score adjudication."
         }
       },
       "additionalProperties": true,
@@ -187,6 +202,24 @@
         "type": "integer",
         "minimum": 0
       }
+    },
+    "holdout_value_loss": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "holdout_policy_loss": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "holdout_samples": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1024
     }
   },
   "additionalProperties": false

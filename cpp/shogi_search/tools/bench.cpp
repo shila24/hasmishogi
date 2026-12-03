@@ -18,11 +18,13 @@ int main(int argc,char** argv) {
         for (int i = 0; i < 3; ++i) {
             shogi_search::Searcher search;
             const auto result = search.go(shogi_search::Root(games[i]),limits);
+            const char* basis = result.basis == shogi_search::DecisionBasis::Iteration ? "iteration"
+                : result.basis == shogi_search::DecisionBasis::Partial ? "partial" : "static";
             if (i) std::cout << ',';
             std::cout << "{\"class\":\"" << names[i] << "\",\"sfen\":\"" << games[i].state().position.sfen()
                 << "\",\"depth\":" << result.depth << ",\"nodes\":" << result.nodes << ",\"elapsed_ms\":" << result.elapsed_ms
                 << ",\"nodes_per_second\":" << result.nodes*1000.0/result.elapsed_ms << ",\"score\":" << result.score
-                << ",\"move\":" << result.move << ",\"completed\":" << (result.completed?"true":"false") << '}';
+                << ",\"basis\":\"" << basis << "\",\"move\":" << result.move << ",\"completed\":" << (result.completed?"true":"false") << '}';
         }
         std::cout << "]}\n";
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }

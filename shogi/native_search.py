@@ -34,7 +34,7 @@ class ss_limits(C.Structure):
 
 class ss_result(C.Structure):
     _fields_ = [("nodes", C.c_uint64), ("elapsed_ms", C.c_double)] + [(n, C.c_int32) for n in
-                ("move", "score", "depth", "completed", "stopped", "root_count", "mate_plies")]
+                ("move", "score", "depth", "completed", "stopped", "root_count", "mate_plies", "basis")]
 
 
 ss_progress = C.CFUNCTYPE(C.c_int32, C.POINTER(ss_result), C.POINTER(C.c_int32), C.c_int32, C.c_void_p)
@@ -98,7 +98,7 @@ def _load_path(path):
         for name, (args, result) in signatures.items():
             function = getattr(lib, name)
             function.argtypes, function.restype = args, result
-        if lib.ss_abi_version() != 1:
+        if lib.ss_abi_version() != 2:
             raise RuntimeError("Native shogi search ABI version mismatch")
         for structure in structures:
             if getattr(lib, "ss_sizeof_" + structure.__name__[3:])() != C.sizeof(structure):
@@ -136,7 +136,15 @@ def _result_data(value, pv):
     return {"move": value.move, "score": value.score, "depth": value.depth,
             "nodes": value.nodes, "elapsed_ms": value.elapsed_ms,
             "completed": bool(value.completed), "stopped": bool(value.stopped),
+            "basis": ("static", "partial", "iteration")[value.basis],
             "mate": value.mate_plies or None, "mate_plies": value.mate_plies or None, "pv": pv}
+
+
+def _decision(result):
+    """Convert copied native search data to the common agent decision."""
+    return Decision(result["move"], result["score"], result["depth"], result["nodes"],
+                    result["elapsed_ms"], result["completed"],
+                    {"pv": result["pv"], "mate": result["mate"]}, basis=result["basis"])
 
 
 class NativeSearch:
@@ -269,8 +277,13 @@ class NativeSearch:
         """Return plain data; multipv='all' gives full-window scores at one depth.
 
         Missing node/time budgets are unlimited. Nodes/time alone use depth 64.
-        An incomplete iteration never replaces a completed result. Cancellation
-        raises AgentCancelled; explicit stop returns the last completed result.
+        Budgets and cancellation bind from depth one. basis is iteration for a
+        completed iteration, partial for finished roots in an interrupted first
+        iteration, or static for a bounded ordering with the root static score.
+        Partial/static results keep depth zero. completed means the requested
+        depth was reached. Root scores contain only finished root searches.
+        A set cancel event raises AgentCancelled carrying the best decision;
+        explicit stop() without a set event returns plain result data.
         on_iteration receives copied summary/PV data (no root_scores) after each
         completed iteration, on the calling thread. Only stop() may be called on
         this instance from the callback. Callback errors stop search and propagate.
@@ -290,8 +303,11 @@ class NativeSearch:
         limits = ss_limits(nodes or 0, depth, time_ms or 0, soft_time_ms or 0, multipv)
         with self._lock:
             handle = self._open()
-            check_cancel(cancel)
             self._check(self._lib.ss_clear_stop(handle))
+            if cancel is not None and cancel.is_set():
+                if not self.legal_actions():
+                    check_cancel(cancel)
+                self.stop()
             done = threading.Event()
             watcher = None
             if cancel is not None:
@@ -326,12 +342,12 @@ class NativeSearch:
                 done.set()
                 if watcher is not None:
                     watcher.join()
-            check_cancel(cancel)
             rows = (ss_root_score * value.root_count)()
             self._check(self._lib.ss_root_scores(handle, rows, len(rows)))
             result = _result_data(value, self._pv(-1))
             result["root_scores"] = [{"move": row.move, "score": row.score, "depth": row.depth,
                                      "pv": self._pv(i)} for i, row in enumerate(rows)]
+            check_cancel(cancel, decision=_decision(result))
             return result
 
     def close(self):
@@ -364,18 +380,16 @@ class AlphaBetaCppAgent:
                 self._search = None
 
     def choose(self, game, limits: SearchLimits, cancel=None, *, on_iteration=None) -> Decision:
-        check_cancel(cancel)
         work = game.clone()
         try:
             legal = work.legal_actions()
             if not legal:
+                check_cancel(cancel)
                 raise ValueError("No legal action is available")
             def decision(result):
                 if type(result["move"]) is not int or result["move"] not in legal:
                     raise ValueError("Native search returned an illegal move")
-                return Decision(result["move"], result["score"], result["depth"], result["nodes"],
-                                result["elapsed_ms"], result["completed"],
-                                {"pv": result["pv"], "mate": result["mate"]})
+                return _decision(result)
             progress = None if on_iteration is None else lambda result: on_iteration(decision(result))
             with self._lock:
                 if self._search is None:
@@ -386,7 +400,8 @@ class AlphaBetaCppAgent:
                     self._search.set_position(work)
                     result = self._search.go(depth=limits.max_depth, nodes=limits.node_limit,
                                             time_ms=limits.time_ms, cancel=cancel, on_iteration=progress)
-            check_cancel(cancel)
-            return decision(result)
+            chosen = decision(result)
+            check_cancel(cancel, decision=chosen)
+            return chosen
         finally:
             work.close()

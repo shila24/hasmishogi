@@ -68,6 +68,42 @@ void budgets() {
     search.clear_stop(); limits.nodes = 0; limits.time_ms = 1;
     auto timed = search.go(Root(game),limits);
     require(!timed.completed && game.is_legal(timed.move),"Time budget");
+    limits = {}; limits.depth = 1;
+    const auto first = search.go(Root(game),limits);
+    limits.depth = 64; limits.nodes = 10;
+    const auto tiny = search.go(Root(game),limits);
+    require(first.depth == 1 && tiny.depth == 0 && tiny.nodes == 10 && !tiny.completed
+            && tiny.basis == DecisionBasis::Partial,"First iteration obeys node budget");
+}
+void first_iteration_stop() {
+    struct StopEvaluator final : Evaluator {
+        Searcher* search{};
+        BootstrapEvaluator base;
+        int pushes{}, stop_at{1};
+        void reset(const Position& p) override { base.reset(p); pushes = 0; }
+        void push(const Position& p, const Undo& u) override {
+            base.push(p,u);
+            if (++pushes == stop_at) search->stop();
+        }
+        void pop() noexcept override { base.pop(); }
+        int evaluate(const Position& p) const override { return base.evaluate(p); }
+    };
+    auto evaluator = std::make_unique<StopEvaluator>();
+    auto* observer = evaluator.get();
+    Searcher search({all_features,1,12},std::move(evaluator)); observer->search = &search;
+    const shogi::Game game;
+    Limits limits; limits.depth = 64; limits.nodes = 1;
+    const auto result = search.go(Root(game),limits);
+    require(result.stopped && result.depth == 0 && !result.completed && game.is_legal(result.move)
+            && result.roots.empty() && result.basis == DecisionBasis::Static,"Stop during first iteration preserves legal fallback");
+    observer->stop_at = 2; search.clear_stop(); limits.nodes = 0;
+    const auto partial = search.go(Root(game),limits);
+    require(partial.stopped && partial.depth == 0 && partial.nodes == 1
+            && partial.basis == DecisionBasis::Partial && partial.roots.size() == 1,
+            "Stop retains only the finished first root");
+    observer->stop_at = 0; search.clear_stop(); limits.depth = 1; limits.root_moves = {partial.move};
+    const auto finished = search.go(Root(game),limits);
+    require(partial.score == finished.score && partial.pv == finished.pv,"Partial root has its searched score/PV");
 }
 void comparable_roots() {
     for (const auto& [sfen, depth] : std::array{
@@ -212,7 +248,7 @@ void see_cases() {
     require(xray.see(move("5e5c")) == 200,"X-ray recapture SEE");
 }
 void abi_errors() {
-    require(ss_abi_version() == 1 && ss_sizeof_limits() == sizeof(ss_limits),"ABI layout");
+    require(ss_abi_version() == 2 && ss_sizeof_limits() == sizeof(ss_limits),"ABI layout");
     require(ss_go(nullptr,nullptr,nullptr,0,nullptr) == -1,"Null ABI rejected");
     ss_options options{SS_ALL_FEATURES,1,8};
     std::unique_ptr<ss_handle,decltype(&ss_destroy)> h(ss_create(&options),ss_destroy);
@@ -242,7 +278,7 @@ void abi_errors() {
 }
 int main(int argc,char**) {
     try {
-        concurrency(); external_stop();
+        concurrency(); external_stop(); first_iteration_stop();
         if (argc == 1) { exact_search(); comparable_roots(); progress_results(); budgets(); history_rules(); see_cases(); abi_errors(); }
         std::cout << "search contracts passed\n";
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }

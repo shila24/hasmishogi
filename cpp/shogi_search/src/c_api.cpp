@@ -36,7 +36,7 @@ template<class T> void buffer(T* out, int32_t capacity, std::size_t size) {
 }
 ss_result result_view(const shogi_search::Result& result) {
     return {result.nodes,result.elapsed_ms,result.move,result.score,result.depth,result.completed,
-            result.stopped,static_cast<int32_t>(result.roots.size()),result.mate_plies};
+            result.stopped,static_cast<int32_t>(result.roots.size()),result.mate_plies,static_cast<int32_t>(result.basis)};
 }
 }
 extern "C" {

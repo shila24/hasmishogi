@@ -67,6 +67,9 @@ class GameSpec(Protocol):
       adapter action space. Required when the engine's scalar ``moves`` are not the adapter's action
       ids (``step`` translates them); records and datasets otherwise treat scalar moves as actions
       and refuse histories that replay differently.
+    - ``unfinished_scores(game) -> list[float] | None`` (absent means no score): finite scores
+      in fixed player order for runner-capped games. Higher scores lead. These scores supply
+      optional training targets; they do not change engine outcomes or tree search.
     """
 
     game_id: str
@@ -167,4 +170,16 @@ def terminal_rewards(spec, game):
     values = [float(value) for value in spec.terminal_values(game)]
     if len(values) != spec.num_players or not all(np.isfinite(v) and -1 <= v <= 1 for v in values):
         raise ValueError("terminal_values must provide one finite value in [-1, 1] per player")
+    return values
+
+
+def unfinished_scores(spec, game) -> tuple[float, ...] | None:
+    """Read and validate an optional fixed-player score vector for an unfinished game."""
+    hook = getattr(spec, "unfinished_scores", None)
+    scores = None if hook is None else hook(game)
+    if scores is None:
+        return None
+    values = tuple(float(value) for value in scores)
+    if len(values) != spec.num_players or not all(np.isfinite(value) for value in values):
+        raise ValueError("unfinished_scores must provide one finite score per player")
     return values

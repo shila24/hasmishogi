@@ -12,6 +12,7 @@
 #include <deque>
 #include <limits>
 #include <numeric>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <utility>
@@ -191,12 +192,14 @@ struct Node {
         return static_cast<std::size_t>(std::max_element(scores.begin(), scores.end()) - scores.begin());
     }
 
-    std::size_t select(double c_puct) const {
+    std::size_t select(double c_puct, std::optional<double> fpu_reduction = std::nullopt) const {
+        const double mean = fpu_reduction && total ? pairwise_sum(value_sum) / static_cast<double>(total) : value;
+        const double first = fpu_reduction ? std::clamp(mean - *fpu_reduction, -1.0, 1.0) : 0.0;
         const double scale = std::sqrt(static_cast<double>(std::max<std::int64_t>(1, total)));
         std::size_t best{};
         double maximum = -std::numeric_limits<double>::infinity();
         for (std::size_t i = 0; i < actions.size(); ++i) {
-            const double q = value_sum[i] / static_cast<double>(std::max<std::int64_t>(1, visits[i]));
+            const double q = visits[i] ? value_sum[i] / static_cast<double>(visits[i]) : first;
             const double u = c_puct * prior[i] * scale / static_cast<double>(1 + visits[i]);
             const double score = q + u;
             // NumPy argmax returns the first NaN, including overflow-induced NaNs.
@@ -316,7 +319,8 @@ public:
     bool awaiting{}, pending{};
     SequentialHalving halving;
 
-    bool prepare(bool descend, double c_puct, double truncation_value) {
+    bool prepare(bool descend, double c_puct, double truncation_value,
+                 std::optional<double> fpu_reduction = std::nullopt) {
         if (awaiting || pending) throw Error("Tree already has an outstanding leaf");
         leaf = 0;
         path.clear();
@@ -332,7 +336,7 @@ public:
                 auto& parent = nodes[leaf];
                 const auto edge = halving.enabled()
                     ? (leaf == 0 ? halving.select(parent) : parent.select_improved(halving.c_visit, halving.c_scale))
-                    : parent.select(c_puct);
+                    : parent.select(c_puct, fpu_reduction);
                 const bool truncated = work.step(parent.actions[edge]);
                 ++played;
                 path.emplace_back(leaf, edge);

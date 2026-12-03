@@ -108,6 +108,8 @@ def write_shard(path, records):
     with path.open("xb") as stream:
         stream.write(HEADER.pack(MAGIC, 1, RECORD.size))
         for record in records:
+            if record.depth == 0:
+                raise ValueError("Cannot write hlnn1 depth 0 label: no completed search iteration")
             stream.write(record.pack())
             count += 1
             games.add(record.game_id)
@@ -163,3 +165,23 @@ def read_shard(path, *, verify=True):
             yield record
     if verify and (manifest["records"] != count or manifest["games"] != len(games)):
         raise ValueError("hlnn1 record/game count mismatch")
+
+
+def count_depth_zero(path):
+    """Count incomplete historical labels after verifying a shard, without modifying it."""
+    return sum(record.depth == 0 for record in read_shard(path))
+
+
+def main(argv=None):
+    """Audit existing shards without changing their bytes or sidecars."""
+    import argparse
+    parser = argparse.ArgumentParser(description=main.__doc__)
+    parser.add_argument("paths", nargs="+", type=Path)
+    args = parser.parse_args(argv)
+    for path in args.paths:
+        print(json.dumps({"path": str(path), "depth_zero_records": count_depth_zero(path)}))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

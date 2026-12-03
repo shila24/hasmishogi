@@ -7,13 +7,13 @@ import math
 from torch import nn
 
 from ..registry import NETWORKS
-from .base import AuxiliaryHeads, init_weights, make_head, resolve_dimensions
+from .base import AuxiliaryHeads, init_outputs, init_weights, make_head, resolve_dimensions
 
 
 @NETWORKS.register("tilenet")
 class TileNet(nn.Module):
     def __init__(self, head="policy_value", num_planes=None, board_shape=None,
-                 action_size=None, channels=32, hidden=128, layers=2, aux_heads=None):
+                 action_size=None, channels=32, hidden=128, layers=2, aux_heads=None, output_init="default"):
         super().__init__()
         self.num_planes, self.board_shape, self.action_size = resolve_dimensions(
             num_planes, board_shape, action_size)
@@ -34,6 +34,7 @@ class TileNet(nn.Module):
         for layer in self.body:
             if isinstance(layer, nn.Conv1d):
                 nn.init.kaiming_uniform_(layer.weight, a=math.sqrt(5))
+        init_outputs(self.out, output_init)
 
     def _features(self, x):
         if tuple(x.shape[1:]) != (self.num_planes, *self.board_shape):

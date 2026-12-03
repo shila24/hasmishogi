@@ -14,7 +14,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-#define MZ_ABI_VERSION 3
+#define MZ_ABI_VERSION 4
 /* Opaque owned search; calls on one handle must be serialized. Separate handles
  * are independent. No exception crosses this boundary. Status is >=0 or -1;
  * create returns NULL on error. After any failed operation destroy the search.
@@ -33,6 +33,11 @@ MZ_API void* mz_create(int32_t kind, int32_t threads, double c_puct, double trun
  * The utility is symmetric for both players; decisive outcomes are unchanged.
  */
 MZ_API int32_t mz_draw_policy(void* handle, double value, uint32_t reasons);
+/* Set before adding trees. enabled=0 retains Q=0; enabled=1 requires a finite
+ * nonnegative reduction. PUCT uses clamp(parent mean - reduction, -1, 1),
+ * with the network value before any visits. Gumbel is unchanged at all depths.
+ */
+MZ_API int32_t mz_fpu(void* handle, int32_t enabled, double reduction);
 MZ_API void mz_destroy(void* handle);
 /* Import the COMPLETE replay, never a current board with invented history.
  * Hasami boards: initial black lo/hi, white lo/hi. Settings: initial turn,

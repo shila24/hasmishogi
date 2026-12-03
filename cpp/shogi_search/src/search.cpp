@@ -58,7 +58,8 @@ void Searcher::set_evaluator(std::unique_ptr<Evaluator> evaluator) {
 double Searcher::elapsed() const { return std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start_).count(); }
 bool Searcher::budget() {
     if (aborted_) return false;
-    if (stopped_.load(std::memory_order_relaxed) || (limits_.nodes && nodes_ >= limits_.nodes)
+    if (stopped_.load(std::memory_order_relaxed)
+        || (limits_.nodes && nodes_ >= limits_.nodes)
         || (limits_.time_ms && elapsed() >= limits_.time_ms)) aborted_ = true;
     return !aborted_;
 }
@@ -273,7 +274,8 @@ Result Searcher::go(const Root& root, const Limits& limits, const Progress& prog
     // or previous iterations: TT hints/bounds, killers and history affect LMR.
     // Restricted-root requests use this same full-window scoring procedure.
     const bool all = limits.multipv != 1 || !limits.root_moves.empty();
-    for (int depth = 1; depth <= limits.depth && budget(); ++depth) {
+    for (int depth = 1; depth <= limits.depth; ++depth) {
+        if (!budget()) break;
         int width = enabled(aspiration) && depth >= 3 && !all ? 40 : infinity;
         std::vector<RootScore> rows;
         while (true) {
@@ -307,11 +309,16 @@ Result Searcher::go(const Root& root, const Limits& limits, const Progress& prog
             }
             break;
         }
-        if (aborted_) break;
+        if (aborted_ && (result.depth || rows.empty())) break;
+        // Only interrupted rows still need sorting; completed iterations sorted above.
+        if (aborted_)
+            std::stable_sort(rows.begin(),rows.end(),[](const RootScore& a,const RootScore& b){return a.score > b.score;});
+        result.basis = aborted_ ? DecisionBasis::Partial : DecisionBasis::Iteration;
         result.move = rows.front().move; result.score = rows.front().score; result.pv = rows.front().pv;
-        result.depth = depth;
+        result.depth = aborted_ ? 0 : depth;
         if (limits.multipv > 0 && rows.size() > static_cast<std::size_t>(limits.multipv)) rows.resize(limits.multipv);
         result.roots = std::move(rows);
+        if (aborted_) break;
         result.nodes = nodes_; result.elapsed_ms = elapsed(); result.completed = depth == limits.depth;
         if (progress) progress(result);
         if (!all && enabled(ordering)) {
@@ -319,11 +326,28 @@ Result Searcher::go(const Root& root, const Limits& limits, const Progress& prog
         }
         if (limits.soft_time_ms && elapsed() >= limits.soft_time_ms) break;
     }
+    if (result.basis == DecisionBasis::Static) {
+        // One gain/check key per legal move; no evaluator push or quiescence.
+        int best_gain = -1, best_check = -1;
+        for (int move : legal) {
+            if (move == shogi::declare) { result.move = move; break; }
+            const int gain = position.gain(move);
+            const auto undo = position.make(move);
+            const int check = position.check();
+            position.unmake(undo);
+            if (gain > best_gain || (gain == best_gain && (check > best_check
+                || (check == best_check && move < result.move)))) {
+                result.move = move; best_gain = gain; best_check = check;
+            }
+        }
+        result.score = evaluator_->evaluate(position);
+        result.pv = {result.move};
+    }
     // Win-distance scores also encode declaration, perpetual-check and no-reply
     // wins. Publish a mate claim only after a separate exhaustive checkmate proof.
     // This uses the same node/time/stop budgets; lack of budget means "unproven".
     const int distance = mate_score-std::abs(result.score);
-    if (distance > 0 && distance < max_ply-1 && result.move != shogi::declare && budget()) {
+    if (result.depth && distance > 0 && distance < max_ply-1 && result.move != shogi::declare && budget()) {
         const int attacker = result.score > 0 ? position.board().turn : 1-position.board().turn;
         bool proved = false;
         if (result.score > 0) {

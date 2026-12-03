@@ -6,11 +6,11 @@ import torch
 from torch import nn
 
 from ..registry import NETWORKS
-from .base import AuxiliaryHeads, init_weights, make_head, resolve_dimensions
+from .base import AuxiliaryHeads, init_outputs, init_weights, make_head, resolve_dimensions
 
 
 class MlpNet(nn.Module):
-    def __init__(self, head: str = "policy_value", num_planes: int | None = None, hidden: int = 256, layers: int = 2, board_shape=None, action_size=None, aux_heads=None) -> None:
+    def __init__(self, head: str = "policy_value", num_planes: int | None = None, hidden: int = 256, layers: int = 2, board_shape=None, action_size=None, aux_heads=None, output_init="default") -> None:
         super().__init__()
         num_planes, board_shape, action_size = resolve_dimensions(num_planes, board_shape, action_size)
         self.board_shape = board_shape
@@ -27,6 +27,7 @@ class MlpNet(nn.Module):
         self.aux = AuxiliaryHeads(features, hidden, aux_heads) if aux_heads else None
         self.aux_heads = dict(self.aux.specs) if self.aux is not None else {}
         self.apply(init_weights)
+        init_outputs(self.out, output_init)
 
     def forward(self, x: torch.Tensor):
         # x: (B, C, H, W) -> (B, C*H*W) -> heads

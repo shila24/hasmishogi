@@ -15,7 +15,7 @@ from .checkpoint_bundle import sha256_file
 from .devices import resolve_device
 from .evaluation import MatchResult, play_matches
 from .games import get_spec
-from .inference import MctsAgent, PolicyAgent
+from .inference import MctsAgent, PolicyAgent, stored_fpu_params
 from .ladder import fit_elo
 from .manifest import atomic_write_json, load_checkpoint
 from .practical import (HELDOUT_STYLES, TRAIN_STYLES, NetworkEvaluator, ProxyAgent,
@@ -115,6 +115,7 @@ def calibrate(engine_checkpoint, *, output, device="cpu", backend="cpp", k=6, se
                                rng=np.random.default_rng(agent_seed), spec=spec), limits
         if name.startswith("mcts"):
             return MctsAgent(engine.network, encoder, engine.device, simulations=int(name[4:]),
+                             mcts_params=stored_fpu_params(engine.manifest),
                              rng=np.random.default_rng(agent_seed), spec=spec), limits
         return spec.baseline_agent(name, agent_seed)
     pairs = []

@@ -557,6 +557,10 @@
                   "minimum": 0,
                   "maximum": 13689
                 }
+              },
+              "skipped_depth_zero": {
+                "type": "integer",
+                "minimum": 0
               }
             },
             "required": [
@@ -594,6 +598,10 @@
         },
         "games_per_hour": {
           "type": "number",
+          "minimum": 0
+        },
+        "skipped_depth_zero": {
+          "type": "integer",
           "minimum": 0
         }
       },

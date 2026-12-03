@@ -44,6 +44,7 @@ GUI は規則を複製せずエンジンに委譲します。学習を使わな�
 | [configs/autoloop/tiny-hasami.json](../configs/autoloop/tiny-hasami.json) | 設定またはスキーマ（JSON）。 |
 | [configs/autoloop/tiny-shogi-nnue.json](../configs/autoloop/tiny-shogi-nnue.json) | 設定またはスキーマ（JSON）。 |
 | [configs/dqn.json](../configs/dqn.json) | 設定またはスキーマ（JSON）。 |
+| [configs/hasami-alphazero-v2.json](../configs/hasami-alphazero-v2.json) | 設定またはスキーマ（JSON）。 |
 | [configs/nnue/shogi.json](../configs/nnue/shogi.json) | 設定またはスキーマ（JSON）。 |
 | [configs/nnue/tiny-shogi.json](../configs/nnue/tiny-shogi.json) | 設定またはスキーマ（JSON）。 |
 | [configs/poker-ppo-league.json](../configs/poker-ppo-league.json) | 設定またはスキーマ（JSON）。 |
@@ -51,12 +52,14 @@ GUI は規則を複製せずエンジンに委譲します。学習を使わな�
 | [configs/reinforce.json](../configs/reinforce.json) | 設定またはスキーマ（JSON）。 |
 | [configs/riichi-ppo-league-tonpuu.json](../configs/riichi-ppo-league-tonpuu.json) | 設定またはスキーマ（JSON）。 |
 | [configs/riichi-ppo-league.json](../configs/riichi-ppo-league.json) | 設定またはスキーマ（JSON）。 |
+| [configs/shogi-alphazero-v2.json](../configs/shogi-alphazero-v2.json) | 設定またはスキーマ（JSON）。 |
 | [configs/shogi-alphazero.json](../configs/shogi-alphazero.json) | 設定またはスキーマ（JSON）。 |
 | [configs/supervised.json](../configs/supervised.json) | 設定またはスキーマ（JSON）。 |
 | [configs/tiny/adversarial.json](../configs/tiny/adversarial.json) | 設定またはスキーマ（JSON）。 |
 | [configs/tiny/alphazero-shogi.json](../configs/tiny/alphazero-shogi.json) | 設定またはスキーマ（JSON）。 |
 | [configs/tiny/alphazero.json](../configs/tiny/alphazero.json) | 設定またはスキーマ（JSON）。 |
 | [configs/tiny/dqn.json](../configs/tiny/dqn.json) | 設定またはスキーマ（JSON）。 |
+| [configs/tiny/hasami-alphazero-v2.json](../configs/tiny/hasami-alphazero-v2.json) | 設定またはスキーマ（JSON）。 |
 | [configs/tiny/leduc-ppo-league.json](../configs/tiny/leduc-ppo-league.json) | 設定またはスキーマ（JSON）。 |
 | [configs/tiny/poker-ppo-league.json](../configs/tiny/poker-ppo-league.json) | 設定またはスキーマ（JSON）。 |
 | [configs/tiny/ppo-riichi.json](../configs/tiny/ppo-riichi.json) | 設定またはスキーマ（JSON）。 |
@@ -65,6 +68,7 @@ GUI は規則を複製せずエンジンに委譲します。学習を使わな�
 | [configs/tiny/practical-joint-hasami.json](../configs/tiny/practical-joint-hasami.json) | 設定またはスキーマ（JSON）。 |
 | [configs/tiny/reinforce.json](../configs/tiny/reinforce.json) | 設定またはスキーマ（JSON）。 |
 | [configs/tiny/riichi-ppo-league.json](../configs/tiny/riichi-ppo-league.json) | 設定またはスキーマ（JSON）。 |
+| [configs/tiny/shogi-alphazero-v2.json](../configs/tiny/shogi-alphazero-v2.json) | 設定またはスキーマ（JSON）。 |
 | [configs/tiny/supervised.json](../configs/tiny/supervised.json) | 設定またはスキーマ（JSON）。 |
 | [configs/tiny/werewolf-ppo-league.json](../configs/tiny/werewolf-ppo-league.json) | 設定またはスキーマ（JSON）。 |
 | [configs/werewolf-ppo-league.json](../configs/werewolf-ppo-league.json) | 設定またはスキーマ（JSON）。 |
@@ -160,9 +164,9 @@ C++20 の規則、C ABI、MCTS、将棋探索と NNUE。CMakeLists.txt と各 in
 | [docs/HANDOFF_ja.md](../docs/HANDOFF_ja.md) | 補助データまたは利用者向け文書。 |
 | [docs/INSTALL_ja.md](../docs/INSTALL_ja.md) | 補助データまたは利用者向け文書。 |
 | [docs/METHOD_ja.md](../docs/METHOD_ja.md) | 補助データまたは利用者向け文書。 |
-| [docs/MODEL_CARDS/hasami-alphazero-iter44.md](../docs/MODEL_CARDS/hasami-alphazero-iter44.md) | 補助データまたは利用者向け文書。 |
-| [docs/MODEL_CARDS/nnue-factorised.md](../docs/MODEL_CARDS/nnue-factorised.md) | 補助データまたは利用者向け文書。 |
-| [docs/MODEL_CARDS/shogi-alphazero-iter270.md](../docs/MODEL_CARDS/shogi-alphazero-iter270.md) | 補助データまたは利用者向け文書。 |
+| [docs/MODEL_CARDS/hasami-alphazero-v2-iter49.md](../docs/MODEL_CARDS/hasami-alphazero-v2-iter49.md) | 補助データまたは利用者向け文書。 |
+| [docs/MODEL_CARDS/nnue-factorised-v2.md](../docs/MODEL_CARDS/nnue-factorised-v2.md) | 補助データまたは利用者向け文書。 |
+| [docs/MODEL_CARDS/shogi-alphazero-v2-iter200.md](../docs/MODEL_CARDS/shogi-alphazero-v2-iter200.md) | 補助データまたは利用者向け文書。 |
 | [docs/PROGRESS_ja.md](../docs/PROGRESS_ja.md) | 補助データまたは利用者向け文書。 |
 | [docs/RESULTS.md](../docs/RESULTS.md) | 補助データまたは利用者向け文書。 |
 | [docs/SHOGIDOKORO_ja.md](../docs/SHOGIDOKORO_ja.md) | 補助データまたは利用者向け文書。 |
@@ -215,6 +219,7 @@ C++20 の規則、C ABI、MCTS、将棋探索と NNUE。CMakeLists.txt と各 in
 
 | ファイル | 役割 |
 | --- | --- |
+| [hasami_learn/TRAINING_RESTART.md](../hasami_learn/TRAINING_RESTART.md) | 補助データまたは利用者向け文書。 |
 | [hasami_learn/__init__.py](../hasami_learn/__init__.py) | Optional learning package for Hasami Lab. |
 | [hasami_learn/algorithms/__init__.py](../hasami_learn/algorithms/__init__.py) | Import every algorithm module so they register with ALGORITHMS. |
 | [hasami_learn/algorithms/adversarial.py](../hasami_learn/algorithms/adversarial.py) | Legal-policy league training around a learner's actor and ingestion hooks. |
@@ -244,6 +249,7 @@ C++20 の規則、C ABI、MCTS、将棋探索と NNUE。CMakeLists.txt と各 in
 | [hasami_learn/catalog.py](../hasami_learn/catalog.py) | Catalogue of every registry, for the training CLI. |
 | [hasami_learn/checkpoint_bundle.py](../hasami_learn/checkpoint_bundle.py) | Self-contained copies of checkpoint directories for promotion, export and release assets. |
 | [hasami_learn/cli.py](../hasami_learn/cli.py) | Command line entry: python -m hasami_learn.cli {train,eval,devices,list,dataset,export-agents-config,config-template}. |
+| [hasami_learn/compact_replay.py](../hasami_learn/compact_replay.py) | Lossless per-field replay rows with bounded decoding and no pickle. |
 | [hasami_learn/config.py](../hasami_learn/config.py) | Training configuration dataclasses validated against hasami_learn/schemas/training-config.schema.json. |
 | [hasami_learn/datasets.py](../hasami_learn/datasets.py) | Validated game records as dense policy/value imitation datasets. |
 | [hasami_learn/datastore.py](../hasami_learn/datastore.py) | Single-writer, capped self-play archives with an append-only recovery journal. |
@@ -282,6 +288,8 @@ C++20 の規則、C ABI、MCTS、将棋探索と NNUE。CMakeLists.txt と各 in
 | [hasami_learn/nnue/loop.py](../hasami_learn/nnue/loop.py) | One resumable family-N generation, run as an existing autoloop module stage. |
 | [hasami_learn/nnue/match.py](../hasami_learn/nnue/match.py) | Seeded, colour-paired native evaluator matches with effective-sample evidence. |
 | [hasami_learn/nnue/model.py](../hasami_learn/nnue/model.py) | Sparse shared first layer and deterministic float32 NNUE reference forward. |
+| [hasami_learn/nnue/nnue-regeneration-2026-12-03.json](../hasami_learn/nnue/nnue-regeneration-2026-12-03.json) | 設定またはスキーマ（JSON）。 |
+| [hasami_learn/nnue/nnue-regeneration-2026-12-03.md](../hasami_learn/nnue/nnue-regeneration-2026-12-03.md) | 補助データまたは利用者向け文書。 |
 | [hasami_learn/nnue/train.py](../hasami_learn/nnue/train.py) | Deterministic streaming NNUE training on hlnn1 files, with atomic CPU-safe resume. |
 | [hasami_learn/nnue/window.py](../hasami_learn/nnue/window.py) | Immutable cumulative training selections; source shards are never deleted here. |
 | [hasami_learn/opponents.py](../hasami_learn/opponents.py) | Opponent pool for adversarial / league style training. |
@@ -294,6 +302,7 @@ C++20 の規則、C ABI、MCTS、将棋探索と NNUE。CMakeLists.txt と各 in
 | [hasami_learn/progress.py](../hasami_learn/progress.py) | Read-only, standard-library training progress reports. |
 | [hasami_learn/registry.py](../hasami_learn/registry.py) | Named registries so every agent-related component can be swapped by config. |
 | [hasami_learn/replay.py](../hasami_learn/replay.py) | Fixed-capacity numpy ring buffer with npz persistence. |
+| [hasami_learn/replay_benchmark.py](../hasami_learn/replay_benchmark.py) | Measure compact replay and fresh-network outputs using generated shogi positions. |
 | [hasami_learn/runlock.py](../hasami_learn/runlock.py) | Standard-library writer locks and narrowly scoped staging-file cleanup. |
 | [hasami_learn/schema_validation.py](../hasami_learn/schema_validation.py) | Validate packaged JSON contracts, with a dependency-free subset fallback. |
 | [hasami_learn/schemas/autoloop-config.schema.json](../hasami_learn/schemas/autoloop-config.schema.json) | 設定またはスキーマ（JSON）。 |
@@ -432,11 +441,13 @@ C++20 の規則、C ABI、MCTS、将棋探索と NNUE。CMakeLists.txt と各 in
 | [tests/learn/_common.py](../tests/learn/_common.py) | Shared helpers for hasami_learn tests; everything skips when torch is missing. |
 | [tests/learn/autoloop_fakes/controller.py](../tests/learn/autoloop_fakes/controller.py) | Real controller process with a fake command adapter; no production hooks. |
 | [tests/learn/autoloop_fakes/stage.py](../tests/learn/autoloop_fakes/stage.py) | Small idempotent subprocess used by the autoloop crash tests. |
+| [tests/learn/measure_hasami_replay.py](../tests/learn/measure_hasami_replay.py) | Measure small generated Hasami replay buffers and extrapolate their memory use. |
 | [tests/learn/test_adversarial.py](../tests/learn/test_adversarial.py) | League collection, exploiter isolation, and checkpoint regression tests. |
 | [tests/learn/test_alphazero.py](../tests/learn/test_alphazero.py) | AlphaZero training, replay targets, and checkpoint inference regressions. |
 | [tests/learn/test_autoloop.py](../tests/learn/test_autoloop.py) | Autoloop section 7: deterministic failures and real process recovery. |
 | [tests/learn/test_batched_selfplay.py](../tests/learn/test_batched_selfplay.py) | batched collection: batched multi-table runner, fixed-shape evaluator and seats (docs/METHOD_ja.md#methods). |
 | [tests/learn/test_checkpoint_bundle.py](../tests/learn/test_checkpoint_bundle.py) | Self-contained checkpoint bundles (standard library only; no torch needed). |
+| [tests/learn/test_config_assignments.py](../tests/learn/test_config_assignments.py) | Explicit temperature assignments survive configuration and checkpoint round trips. |
 | [tests/learn/test_datastore.py](../tests/learn/test_datastore.py) | Python entry point or supporting module. |
 | [tests/learn/test_decision_contracts.py](../tests/learn/test_decision_contracts.py) | Contracts prepared for batched collection: seat-signature caching, the shared decision rule, self-play agents. |
 | [tests/learn/test_diagnostics.py](../tests/learn/test_diagnostics.py) | Independent diagnostics, corruption detection, and read-only CPU integration. |
@@ -444,14 +455,17 @@ C++20 の規則、C ABI、MCTS、将棋探索と NNUE。CMakeLists.txt と各 in
 | [tests/learn/test_draw_contempt.py](../tests/learn/test_draw_contempt.py) | Search/target agreement for symmetric draw contempt and collection schedules. |
 | [tests/learn/test_eval_openings.py](../tests/learn/test_eval_openings.py) | Seeded evaluation openings, reproducible search and effective sample regression tests. |
 | [tests/learn/test_evaluation.py](../tests/learn/test_evaluation.py) | Evaluation statistics, engine end reasons, and reproducible ladder tests. |
+| [tests/learn/test_fpu.py](../tests/learn/test_fpu.py) | First-play PUCT values, native parity, and stored search configuration. |
 | [tests/learn/test_game_spec.py](../tests/learn/test_game_spec.py) | Game adapters preserve Hasami contracts and support independent toy engines. |
 | [tests/learn/test_gumbel_search.py](../tests/learn/test_gumbel_search.py) | Hand-computed Gumbel search and frozen default-search regressions. |
+| [tests/learn/test_hasami_training_restart.py](../tests/learn/test_hasami_training_restart.py) | Hasami restart configuration, holdout isolation, replay, and loader regressions. |
 | [tests/learn/test_league_collection_parity.py](../tests/learn/test_league_collection_parity.py) | Reference and batched league collection produce identical data (exact, on CPU). |
 | [tests/learn/test_mcts.py](../tests/learn/test_mcts.py) | PUCT legality, history, batching, and resource-lifetime regressions. |
 | [tests/learn/test_model_candidate.py](../tests/learn/test_model_candidate.py) | Inference bundles remain legal and independent of optimizer and replay state. |
 | [tests/learn/test_multiplayer.py](../tests/learn/test_multiplayer.py) | Executable GameSpec v2 contracts, including simultaneous hidden decisions. |
 | [tests/learn/test_native_mcts.py](../tests/learn/test_native_mcts.py) | Native PUCT parity, ownership, and training integration regressions. |
 | [tests/learn/test_nnue.py](../tests/learn/test_nnue.py) | NNUE cross-language contracts and deterministic learning regressions. |
+| [tests/learn/test_nnue_search_labels.py](../tests/learn/test_nnue_search_labels.py) | Reject incomplete search labels while keeping old shards auditable. |
 | [tests/learn/test_nnue_train.py](../tests/learn/test_nnue_train.py) | Vectorised training, native streaming, selection and checkpoint regressions. |
 | [tests/learn/test_parallel.py](../tests/learn/test_parallel.py) | Spawned self-play legality, deterministic ordering, and resource cleanup. |
 | [tests/learn/test_poker_adapter.py](../tests/learn/test_poker_adapter.py) | Poker GameSpec, observer privacy, PPO league checkpoints and method-A advice. |
@@ -463,6 +477,7 @@ C++20 の規則、C ABI、MCTS、将棋探索と NNUE。CMakeLists.txt と各 in
 | [tests/learn/test_progress.py](../tests/learn/test_progress.py) | Reporter crash recovery stays independent of training and optional packages. |
 | [tests/learn/test_replay_memory.py](../tests/learn/test_replay_memory.py) | Replay storage footprints and startup memory diagnostics. |
 | [tests/learn/test_resilience.py](../tests/learn/test_resilience.py) | Regression tests for checkpoint publication, recovery, and graceful stops. |
+| [tests/learn/test_restart_integration.py](../tests/learn/test_restart_integration.py) | Whole-game holdouts, fixed evaluation openings, and opt-in checkpoint consumers. |
 | [tests/learn/test_resume_cleanup.py](../tests/learn/test_resume_cleanup.py) | Crash recovery must clean only owned staging files under an exclusive writer lock. |
 | [tests/learn/test_riichi_contracts.py](../tests/learn/test_riichi_contracts.py) | Contracts prepared for riichi learning: riichi-history encoder, auxiliary heads, Decision.extra, hand-end step info. |
 | [tests/learn/test_riichi_determinize.py](../tests/learn/test_riichi_determinize.py) | The riichi adapter's determinize hook. |
@@ -471,6 +486,7 @@ C++20 の規則、C ABI、MCTS、将棋探索と NNUE。CMakeLists.txt と各 in
 | [tests/learn/test_schema_subset.py](../tests/learn/test_schema_subset.py) | Compare the dependency-free validator with Draft 2020-12 on packaged contracts. |
 | [tests/learn/test_shogi_adapter.py](../tests/learn/test_shogi_adapter.py) | Standard shogi through the learning stack: GameSpec adapter, encoder, records, search and a tiny AlphaZero run. |
 | [tests/learn/test_supervised.py](../tests/learn/test_supervised.py) | Record datasets and supervised learner integration tests. |
+| [tests/learn/test_training_restart.py](../tests/learn/test_training_restart.py) | Opt-in training defaults, lossless replay, and checkpoint compatibility. |
 | [tests/learn/test_warm_start.py](../tests/learn/test_warm_start.py) | Weights-only initialization and checkpoint lineage contracts. |
 | [tests/learn/test_werewolf_adapter.py](../tests/learn/test_werewolf_adapter.py) | Five-seat adapter, hidden-state constraints, training, and method-A integration. |
 | [tests/oracle.py](../tests/oracle.py) | Slow array/set oracle, intentionally independent of bitboard operations. |
@@ -491,10 +507,15 @@ C++20 の規則、C ABI、MCTS、将棋探索と NNUE。CMakeLists.txt と各 in
 | [tests/riichi/test_scoring.py](../tests/riichi/test_scoring.py) | Independent score tables and winning-tile regression fixtures. |
 | [tests/riichi/test_yaku.py](../tests/riichi/test_yaku.py) | Named yaku table with open/closed variants and negative boundary cases. |
 | [tests/shogi_suite/__init__.py](../tests/shogi_suite/__init__.py) | Standard shogi reference-engine conformance tests. |
+| [tests/shogi_suite/search_budget_baseline.py](../tests/shogi_suite/search_budget_baseline.py) | Node counts captured from the original bounded searches on 600 legal histories. |
+| [tests/shogi_suite/search_first_iteration_baseline.py](../tests/shogi_suite/search_first_iteration_baseline.py) | Deterministic decisions captured before the first-iteration budget correction. |
 | [tests/shogi_suite/support.py](../tests/shogi_suite/support.py) | Small explicit positions and snapshot helpers for public API tests. |
 | [tests/shogi_suite/test_agents.py](../tests/shogi_suite/test_agents.py) | Legal decisions, deterministic completed search, budgets and clone ownership. |
+| [tests/shogi_suite/test_budget_basis.py](../tests/shogi_suite/test_budget_basis.py) | Bounded first-iteration decisions retain only finished root searches. |
+| [tests/shogi_suite/test_cancellation.py](../tests/shogi_suite/test_cancellation.py) | Cancellation exceptions carry usable decisions without committing a move. |
 | [tests/shogi_suite/test_cli.py](../tests/shogi_suite/test_cli.py) | Exercise the public module entry points in a fresh interpreter. |
 | [tests/shogi_suite/test_encoding.py](../tests/shogi_suite/test_encoding.py) | Every oracle position and random trajectories exercise the policy bijection. |
+| [tests/shogi_suite/test_first_iteration.py](../tests/shogi_suite/test_first_iteration.py) | Search budget regressions and decisions captured before the budget correction. |
 | [tests/shogi_suite/test_gui_lifecycle.py](../tests/shogi_suite/test_gui_lifecycle.py) | Worker ownership tests and opt-in, process-isolated real Tk lifecycles. |
 | [tests/shogi_suite/test_gui_smoke.py](../tests/shogi_suite/test_gui_smoke.py) | Opt-in real Tk regression tests; run with HASAMI_GUI_TESTS=1. |
 | [tests/shogi_suite/test_gui_support.py](../tests/shogi_suite/test_gui_support.py) | Display-free shogi input, presentation and optional-model contract tests. |
@@ -504,6 +525,7 @@ C++20 の規則、C ABI、MCTS、将棋探索と NNUE。CMakeLists.txt と各 in
 | [tests/shogi_suite/test_native_bridge.py](../tests/shogi_suite/test_native_bridge.py) | Native failure atomicity, ABI validation, buffers, and owned-handle lifecycle. |
 | [tests/shogi_suite/test_native_parity.py](../tests/shogi_suite/test_native_parity.py) | Bit-exact native/reference lockstep, including complete scaled random games. |
 | [tests/shogi_suite/test_native_search.py](../tests/shogi_suite/test_native_search.py) | Independent native search bridge and shared agent contract regressions. |
+| [tests/shogi_suite/test_nnue_regeneration_record.py](../tests/shogi_suite/test_nnue_regeneration_record.py) | Check the published NNUE measurements against their supplied summary. |
 | [tests/shogi_suite/test_perft.py](../tests/shogi_suite/test_perft.py) | Compare the engine with immutable, independently generated oracle facts. |
 | [tests/shogi_suite/test_records.py](../tests/shogi_suite/test_records.py) | Lossless record replay, interoperability examples and malformed input tests. |
 | [tests/shogi_suite/test_usi.py](../tests/shogi_suite/test_usi.py) | USI subprocess integration and deterministic protocol boundary tests. |

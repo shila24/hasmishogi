@@ -12,7 +12,7 @@ import time
 
 from hasami.agents import AgentCancelled, Decision, SearchLimits
 from . import create_game
-from .agents import AlphaBetaAgent
+from .agents import AlphaBetaAgent, static_move
 from .gui_support import MoveCodeAgent, discover_models, load_advisor, load_strong_agent, percentage
 from .model import DECLARE, Rules
 from .notation import move_to_usi, usi_to_move
@@ -62,6 +62,8 @@ class _Request:
     best: int | None
     started: float
     timer: threading.Timer | None = None
+    await_result: bool = False
+    published: bool = False
 
 
 class USIEngine:
@@ -97,17 +99,21 @@ class USIEngine:
             self.output.write(str(line).replace('\n', ' ').replace('\r', ' ') + '\n')
             self.output.flush()
 
-    def _finish(self, request, *, error=None):
+    def _finish(self, request, *, error=None, force=False):
         with self.lock:
             if request is None or self.request is not request:
                 return
-            self.request = None
             request.cancel.set()
+            if request.await_result and not force and error is None:
+                return
+            self.request = None
             if request.timer:
                 request.timer.cancel()
             if error:
                 self.emit('info string error ' + str(error))
                 request.best = None
+            if not request.published and error is None:
+                self.emit('info string decision basis static')
             self.emit('bestmove ' + ('resign' if request.best is None else move_to_usi(request.best)))
 
     def _invalidate(self):
@@ -176,10 +182,12 @@ class USIEngine:
             if self.request is not request:
                 return
             request.best = decision.action
+            request.published = True
             score = value_to_cp(decision.score / 1000) if learned else decision.score
             elapsed = int((time.monotonic() - request.started) * 1000)
             mate = decision.extra.get('mate') if not learned else None
             score_text = f'mate {mate}' if mate is not None else f'cp {score}'
+            self.emit(f'info string decision basis {decision.basis}')
             self.emit(f'info depth {decision.depth} nodes {decision.nodes} time {elapsed} '
                       f'score {score_text} pv {move_to_usi(decision.action)}')
 
@@ -211,7 +219,7 @@ class USIEngine:
             self.emit('bestmove win')
             return
         previous_worker = self.worker
-        request = _Request(self.generation, threading.Event(), legal[0], time.monotonic())
+        request = _Request(self.generation, threading.Event(), static_move(snapshot, legal), time.monotonic())
         with self.lock:
             self.request = request
         if budget is not None:
@@ -247,6 +255,8 @@ class USIEngine:
                                       + ' proxy estimate; not validated with humans')
                 else:
                     agent = self._agent(options)
+                    with self.lock:
+                        request.await_result = isinstance(agent, AlphaBetaAgent) or options['Engine'] == 'alphabeta-cpp'
                     if isinstance(agent, AlphaBetaAgent):
                         used_nodes = 0
                         best_decision = None
@@ -254,14 +264,20 @@ class USIEngine:
                             remaining = limits.time_ms - int((time.monotonic() - request.started) * 1000)
                             if request.cancel.is_set() or remaining <= 0 or used_nodes >= limits.node_limit:
                                 break
-                            decision = agent.choose(snapshot, SearchLimits(depth, remaining, limits.node_limit-used_nodes), request.cancel)
+                            try:
+                                decision = agent.choose(snapshot, SearchLimits(depth, remaining, limits.node_limit-used_nodes), request.cancel)
+                            except AgentCancelled as exc:
+                                if exc.decision is None:
+                                    raise
+                                decision = exc.decision
                             used_nodes += decision.nodes
                             # choose() restarts deepening; a later partial call may finish less work.
                             if best_decision is None or decision.depth >= best_decision.depth:
                                 best_decision = decision
                             self._publish(request, snapshot, Decision(best_decision.action, best_decision.score, best_decision.depth,
-                                used_nodes, decision.elapsed_ms, decision.completed))
-                            if not decision.completed:
+                                used_nodes, decision.elapsed_ms, best_decision.completed,
+                                best_decision.extra, basis=best_decision.basis))
+                            if request.cancel.is_set() or not decision.completed:
                                 break
                     else:
                         remaining = limits.time_ms - int((time.monotonic() - request.started) * 1000)
@@ -270,8 +286,8 @@ class USIEngine:
                             return
                         search_limits = SearchLimits(limits.max_depth, remaining, limits.node_limit)
                         if options['Engine'] == 'alphabeta-cpp':
-                            # Publish native iterations before a timer/stop retires the request.
-                            # Cancellation may discard the final return, but keeps this best move.
+                            # Cancellation carries the best available decision to bestmove.
+                            # Completed iterations remain available through progress callbacks.
                             decision = agent.choose(snapshot, search_limits, request.cancel,
                                 on_iteration=lambda result: self._publish(request, snapshot, result))
                         else:
@@ -279,11 +295,17 @@ class USIEngine:
                         self._publish(request, snapshot, decision, learned=bool(options['Model']))
                 if budget is not None:
                     self._finish(request)
-            except AgentCancelled:
+            except AgentCancelled as exc:
+                if exc.decision is not None:
+                    self._publish(request, snapshot, exc.decision, learned=bool(options['Model']))
                 self._finish(request)
             except Exception as exc:
                 self._finish(request, error=exc)
             finally:
+                with self.lock:
+                    request.await_result = False
+                    if request.cancel.is_set():
+                        self._finish(request, force=True)
                 snapshot.close()
 
         self.worker = threading.Thread(target=work, daemon=True, name='shogi-usi')

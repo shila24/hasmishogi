@@ -191,8 +191,17 @@ class MctsAgent(_NetworkAgent):
                         (time.perf_counter() - start) * 1000, int(result.simulations) >= budget)
 
 
-MCTS_PARAM_KEYS = ("c_puct", "dirichlet_alpha", "dirichlet_epsilon", "batch_size", "virtual_loss",
+MCTS_PARAM_KEYS = ("c_puct", "dirichlet_alpha", "dirichlet_epsilon", "batch_size", "virtual_loss", "fpu_reduction",
                   "root_selection", "gumbel_m", "gumbel_c_visit", "gumbel_c_scale", "draw_value", "draw_reasons")
+
+
+def stored_fpu_params(manifest) -> dict[str, Any]:
+    """Restore optional FPU while retaining practical-play search defaults."""
+    if manifest is None:
+        return {}
+    params = _mcts_params_from_manifest(manifest.algorithm_params)
+    params.update((manifest.inference_hint or {}).get("mcts_params") or {})
+    return {"fpu_reduction": params["fpu_reduction"]} if "fpu_reduction" in params else {}
 
 
 def _mcts_params_from_manifest(algorithm_params) -> dict[str, Any]:

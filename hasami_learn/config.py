@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 from dataclasses import asdict, dataclass, field, fields, is_dataclass
 from pathlib import Path
 from typing import Any
@@ -80,11 +81,13 @@ class NamedConfig:
 
 
 class _TracksDefaults:
-    """Track explicit assignments to game-derived caps and lists."""
+    """Track explicit assignments to temperature schedules and game-derived caps and lists."""
 
     def __setattr__(self, name: str, value: Any) -> None:
         object.__setattr__(self, name, value)
-        if name in ("max_plies", "draw_reasons", "classical", "opponents"):
+        if name == "temperature_plies":
+            object.__setattr__(self, "_temperature_plies_explicit", True)
+        elif name in ("max_plies", "draw_reasons", "classical", "opponents"):
             object.__setattr__(self, f"_{name}_explicit", value is not None)
 
     def list_is_default(self, name):
@@ -108,6 +111,8 @@ class SelfplayConfig(_TracksDefaults):
     temperature_plies: int = 20
     symmetry_augmentation: bool = True
     truncation_value: float = 0.0
+    truncation_adjudication: str = "none"
+    truncation_lead_value: float = 1.0
     # Draw contempt: annealed penalty for listed draw reasons so early self-play does not settle on repetition.
     draw_value_start: float = -0.2
     draw_value_end: float = 0.0
@@ -121,6 +126,12 @@ class ReplayConfig:
     batch_size: int = 128
     min_size: int = 256
     persist: bool = False
+    compact: bool = False
+    holdout_fraction: float = 0.0
+
+    def __post_init__(self):
+        if not 0 <= self.holdout_fraction < 1:
+            raise ConfigError("replay.holdout_fraction must be within [0, 1)")
 
 
 @dataclass
@@ -165,6 +176,7 @@ class EvaluationConfig(_TracksDefaults):
     simulations: int = 0
     save_records: bool = False
     opening_plies: int = 0
+    opening_seed: int | None = None
 
 
 @dataclass
@@ -199,6 +211,10 @@ class TrainingConfig:
         pending = [section for section in ("selfplay", "evaluation")
                    if getattr(self, section).max_plies is None or not getattr(self, section).max_plies_explicit]
         spec = get_spec(self.game.name, self.game.params)
+        errors = _adjudication_errors(self.selfplay.truncation_adjudication,
+                                     self.selfplay.truncation_lead_value, self.algorithm.name, spec)
+        if errors:
+            raise ConfigError("\n".join(errors))
         if pending:
             default = spec.default_max_plies
             for section in pending:
@@ -223,7 +239,19 @@ class TrainingConfig:
             errors = validate_config_dict(data)
             if errors:
                 raise ConfigError("invalid training config:\n" + "\n".join(errors))
-        return _build(cls, data)
+        config = _build(cls, data)
+        config.selfplay._temperature_plies_explicit = "temperature_plies" in data.get("selfplay", {})
+        return config
+
+    def warnings(self) -> list[str]:
+        """Return configuration warnings for the trainer's startup info metric."""
+        params = self.algorithm.params
+        if (self.algorithm.name == "alphazero" and "temperature_plies" in params
+                and getattr(self.selfplay, "_temperature_plies_explicit", True)
+                and params["temperature_plies"] != self.selfplay.temperature_plies):
+            return [f"algorithm.params.temperature_plies={params['temperature_plies']} is used; "
+                    f"selfplay.temperature_plies={self.selfplay.temperature_plies} is ignored by alphazero."]
+        return []
 
     def to_dict(self, preserve_defaults: bool = True) -> dict[str, Any]:
         """Serialise the configuration.
@@ -233,6 +261,8 @@ class TrainingConfig:
         configs, CLI reconstruction) keeps them game-derived instead of freezing them as explicit.
         """
         data = asdict(self)
+        if not getattr(self.selfplay, "_temperature_plies_explicit", True):
+            data["selfplay"].pop("temperature_plies", None)
         if preserve_defaults:
             for section in self.defaulted_max_plies():
                 data[section]["max_plies"] = None
@@ -300,7 +330,36 @@ def load_schema() -> dict[str, Any]:
 
 def validate_config_dict(data: dict[str, Any]) -> list[str]:
     """Validate against the packaged training-config schema (see hasami_learn.schema_validation)."""
-    return _validate(load_schema(), data)
+    errors = _validate(load_schema(), data)
+    if not errors:
+        cfg = data.get("selfplay", {})
+        game = data.get("game", {})
+        if cfg.get("truncation_adjudication", "none") == "score":
+            try:
+                spec = get_spec(game.get("name", "hasami"), game.get("params", {}))
+            except (KeyError, ValueError) as exc:
+                return [str(exc)]
+            errors.extend(_adjudication_errors(
+                "score", cfg.get("truncation_lead_value", 1.0),
+                data.get("algorithm", {}).get("name", "reinforce"), spec))
+    return errors
+
+
+def _adjudication_errors(mode, lead_value, algorithm, spec) -> list[str]:
+    """Validate runner-target options and the supported learner/player combination."""
+    errors = []
+    if mode not in ("none", "score"):
+        errors.append('selfplay.truncation_adjudication must be "none" or "score"')
+    if type(lead_value) not in (int, float) or not math.isfinite(lead_value) or not 0 < lead_value <= 1:
+        errors.append("selfplay.truncation_lead_value must be finite and within (0, 1]")
+    if mode == "score":
+        if spec.num_players != 2:
+            errors.append('selfplay.truncation_adjudication="score" requires exactly two players; '
+                          "no multiplayer adjudication rule is defined")
+        if algorithm != "alphazero":
+            errors.append('selfplay.truncation_adjudication="score" is supported only by alphazero; '
+                          f"{algorithm} requires \"none\"")
+    return errors
 
 
 def tiny_config(algorithm: str, run_id: str | None = None, **algorithm_params: Any) -> TrainingConfig:

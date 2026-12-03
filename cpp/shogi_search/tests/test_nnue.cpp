@@ -86,7 +86,13 @@ int main(int argc,char** argv) {
         const auto data_path=(directory/"positions.hlnn1").string();
         nnue::Record record; record.position=shogi::parse_sfen(shogi::start_sfen);
         record.score=-123; record.nodes=123456789; record.result=-1; record.best_move=1; record.game_id=42;
-        nnue::DataWriter writer(data_path); writer.append(record); writer.close();
+        nnue::DataWriter writer(data_path);
+        refused=false;
+        try { writer.append(record); } catch (const shogi::Error& error) {
+            refused=std::string(error.what()).find("depth 0")!=std::string::npos;
+        }
+        check(refused,"Depth-zero label must be rejected at write time");
+        record.depth=1; writer.append(record); writer.close();
         nnue::DataReader reader(data_path); nnue::Record copy;
         check(reader.next(copy) && nnue::pack(copy)==nnue::pack(record) && !reader.next(copy),"Data round trip");
         {

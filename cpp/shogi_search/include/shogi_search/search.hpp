@@ -22,8 +22,8 @@ struct Options {
 };
 struct Limits {
     int depth{6};
-    std::uint64_t nodes{}; // Zero disables this limit.
-    int time_ms{};         // Hard limit; zero disables.
+    std::uint64_t nodes{}; // Cumulative budget from depth 1; zero disables.
+    int time_ms{};         // Cumulative time budget from depth 1; zero disables.
     int soft_time_ms{};    // Stop between completed iterations; zero disables.
     int multipv{1};        // Zero means every legal root move.
     std::vector<int> root_moves;
@@ -33,11 +33,13 @@ struct RootScore {
     int move{-1}, score{}, depth{};
     std::vector<int> pv;
 };
+enum class DecisionBasis { Static = 0, Partial = 1, Iteration = 2 };
 struct Result {
     int move{-1}, score{}, depth{}, mate_plies{};
     std::uint64_t nodes{};
     double elapsed_ms{};
     bool completed{}, stopped{};
+    DecisionBasis basis{DecisionBasis::Static};
     std::vector<int> pv;
     std::vector<RootScore> roots;
 };

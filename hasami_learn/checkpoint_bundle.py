@@ -52,7 +52,7 @@ def _verify_weights(directory: Path, manifest: dict[str, Any]) -> str:
 
 
 TRAINING_FILES = {"learner_state.pt", "trainer_state.json", "replay.npz", "replay_snapshot.npz",
-                  "run-config.json", "config.json", "metrics.jsonl"}
+                  "holdout_snapshot.npz", "run-config.json", "config.json", "metrics.jsonl"}
 
 
 def _copy_files(source: Path, target: Path, skip: str | None = None, *, inference_only=False) -> None:

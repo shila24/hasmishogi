@@ -10,6 +10,7 @@ from typing import Any
 ALLOWED_KEYS = {
     "seconds", "games", "plies", "wins", "truncated", "steps", "loss", "policy_loss", "value_loss",
     "replay_size", "opponent", "win_rate", "elo_delta", "checkpoint", "extra", "terminal_reasons",
+    "holdout_value_loss", "holdout_policy_loss", "holdout_samples",
 }
 KINDS = {"collect", "update", "evaluation", "checkpoint", "opponent_pool", "resume", "info"}
 

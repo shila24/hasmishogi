@@ -50,11 +50,16 @@ class MctsConfig:
     gumbel_m: int = 16
     gumbel_c_visit: float = 50.0
     gumbel_c_scale: float = 1.0
+    fpu_reduction: float | None = None
 
     def __post_init__(self) -> None:
         _integer_budget(self.simulations, "simulations")
         _integer_budget(self.batch_size, "batch_size", minimum=1)
         _integer_budget(self.gumbel_m, "gumbel_m", minimum=1)
+        if self.fpu_reduction is not None and (
+                isinstance(self.fpu_reduction, bool) or not math.isfinite(self.fpu_reduction)
+                or self.fpu_reduction < 0):
+            raise ValueError("fpu_reduction must be finite and nonnegative or None")
         if self.root_selection not in ("puct", "gumbel"):
             raise ValueError("root_selection must be 'puct' or 'gumbel'")
         for name in ("c_puct", "virtual_loss", "dirichlet_alpha", "dirichlet_epsilon",
@@ -129,8 +134,15 @@ class _Node:
         self.value_sum = np.zeros(len(prior), dtype=np.float64)
         self.value = float(value)
 
-    def select(self, c_puct: float) -> int:
+    def select(self, c_puct: float, fpu_reduction: float | None = None) -> int:
+        """PUCT uses the node's mover-relative backed-up mean, or its network value initially.
+
+        Gumbel uses completed-Q selection at every depth and does not use FPU.
+        """
         q = self.value_sum / np.maximum(self.visits, 1)
+        if fpu_reduction is not None:
+            mean = float(self.value_sum.sum() / self.total) if self.total else self.value
+            q = np.where(self.visits > 0, q, max(-1.0, min(1.0, mean - fpu_reduction)))
         u = c_puct * self.prior * math.sqrt(max(1, self.total)) / (1 + self.visits)
         return int(np.argmax(q + u))
 
@@ -307,7 +319,7 @@ class MCTS:
             while node.actions is not None and not sim.outcome.terminal:
                 edge = (halving.select(node) if node is root and halving is not None else
                         node.select_improved(self.config) if self.config.root_selection == "gumbel" else
-                        node.select(self.config.c_puct))
+                        node.select(self.config.c_puct, self.config.fpu_reduction))
                 outcome = self.spec.step(sim, {node.player: int(node.actions[edge])})
                 rewards = outcome.rewards if outcome.terminal else None
                 path.append((node, edge))

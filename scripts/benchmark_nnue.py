@@ -129,11 +129,16 @@ def throughput(weights, *, nodes=3000, rounds=3):
                         for result in observations:
                             if result["move"] not in game.legal_actions():
                                 raise RuntimeError("Illegal benchmark move")
+                            if mode == "fixed_nodes" and result["nodes"] > nodes:
+                                raise RuntimeError("Benchmark exceeded the fixed-node budget")
                         seconds = sum(r["elapsed_ms"] for r in observations)/1000
                         total = sum(r["nodes"] for r in observations)
                         rows.append({"evaluator": label, "sfen": game.sfen(), "mode": mode,
                                      "nodes": [r["nodes"] for r in observations],
                                      "completed_depths": [r["depth"] for r in observations],
+                                     "decision_bases": [r["basis"] for r in observations],
+                                     "node_budget_overruns": [max(0, r["nodes"]-nodes) for r in observations]
+                                         if mode == "fixed_nodes" else [],
                                      "seconds": seconds, "nodes_per_second": total/seconds})
                 finally:
                     game.close()

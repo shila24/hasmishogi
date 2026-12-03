@@ -20,6 +20,7 @@ from ..selfplay import (Trajectory, augment, draw_value_for_iteration, search_de
                         current_draw_value, current_draw_reasons)
 from ..search.draw import SEARCH_SEMANTICS_VERSION, draw_reasons_for
 from ..config import ConfigError
+from ..replay import ReplayBuffer
 from .base import CollectStats, Learner, UpdateStats
 from ..search.mcts import MCTS, MctsConfig, MctsResult, _integer_budget, batched_evaluator
 
@@ -41,6 +42,7 @@ class AlphaZeroParams:
     gumbel_c_visit: float = 50.0
     gumbel_c_scale: float = 1.0
     value_target_mix: float = 0.0
+    fpu_reduction: float | None = None
 
     def __post_init__(self) -> None:
         if self.search_backend not in ("python", "cpp"):
@@ -60,7 +62,7 @@ class AlphaZeroParams:
         MctsConfig(c_puct=self.c_puct, dirichlet_alpha=self.dirichlet_alpha,
                    dirichlet_epsilon=self.dirichlet_epsilon, root_selection=self.root_selection,
                    gumbel_m=self.gumbel_m, gumbel_c_visit=self.gumbel_c_visit,
-                   gumbel_c_scale=self.gumbel_c_scale)
+                   gumbel_c_scale=self.gumbel_c_scale, fpu_reduction=self.fpu_reduction)
 
 
 @ALGORITHMS.register("alphazero")
@@ -90,6 +92,11 @@ class AlphaZeroLearner(Learner):
                                    spec=self.spec, **search_options)
 
         self._iteration = 0
+        fraction = self.config.replay.holdout_fraction
+        self.holdout = (ReplayBuffer(4096, self.replay.fields, compact=self.config.replay.compact)
+                        if fraction else None)
+        self._holdout_games = set()
+        self._game_index = 0
         cfg = self.config.datastore
         self.store = (SelfplayStore(cfg.path or self.run_dir / "selfplay", cfg.max_games, cfg.max_bytes, spec=self.spec,
                                     game_params=dict(self.config.game.params))
@@ -102,6 +109,7 @@ class AlphaZeroLearner(Learner):
 
     def _mcts_params(self, add_noise: bool, iteration: int | None = None) -> dict:
         return {"simulations": self.params.simulations, "c_puct": self.params.c_puct,
+                "fpu_reduction": self.params.fpu_reduction,
                 "dirichlet_alpha": self.params.dirichlet_alpha,
                 "dirichlet_epsilon": self.params.dirichlet_epsilon,
                 "add_noise": add_noise, "batch_size": self.params.batch_games,
@@ -137,6 +145,11 @@ class AlphaZeroLearner(Learner):
         cfg = self.config.selfplay
         added = 0
         for trajectory in trajectories:
+            trajectory.truncation_adjudication = cfg.truncation_adjudication
+            trajectory.truncation_lead_value = cfg.truncation_lead_value
+            held_out = self._game_index in self._holdout_games
+            self._game_index += 1
+            destination = self.holdout if held_out else self.replay
             for index, extra in enumerate(trajectory.extras):
                 extra["value_target_mix"] = self.params.value_target_mix
                 extra["outcome_value"] = trajectory.outcome_value_for(index, cfg.truncation_value)
@@ -150,9 +163,9 @@ class AlphaZeroLearner(Learner):
                 policy = trajectory.policies[index]
                 if policy is None:
                     raise ValueError("AlphaZero trajectories require MCTS policy targets")
-                self.replay.add(planes=planes, mask=mask, policy=policy, value=values[index])
-                added += 1
-                if cfg.symmetry_augmentation:
+                destination.add(planes=planes, mask=mask, policy=policy, value=values[index])
+                added += int(not held_out)
+                if cfg.symmetry_augmentation and not held_out:
                     for planes, mask, policy, _ in augment(self.spec, planes, mask, policy, None):
                         self.replay.add(planes=planes, mask=mask, policy=policy, value=values[index])
                         added += 1
@@ -174,6 +187,8 @@ class AlphaZeroLearner(Learner):
             "draw_value": draw_value_for_iteration(cfg, iteration), "draw_reasons": list(cfg.draw_reasons),
             "temperature": cfg.temperature, "temperature_plies": self.params.temperature_plies,
             "value_target_mix": self.params.value_target_mix,
+            "truncation_adjudication": cfg.truncation_adjudication,
+            "truncation_lead_value": cfg.truncation_lead_value,
             "threads": self.config.device.threads, "deterministic": self.config.device.deterministic,
             "amp": self.config.device.amp,
         }
@@ -182,9 +197,16 @@ class AlphaZeroLearner(Learner):
         start = time.perf_counter()
         self._iteration = iteration
         cfg = self.config.selfplay
+        self._game_index = 0
+        if self.holdout is not None:
+            # A separate iteration-derived stream leaves self-play and replay RNGs untouched.
+            split_rng = np.random.default_rng(np.random.SeedSequence([self.config.run.seed, iteration, 17491]))
+            count = math.ceil(cfg.games_per_iteration * self.config.replay.holdout_fraction)
+            self._holdout_games = set(split_rng.choice(cfg.games_per_iteration, count, replace=False).tolist())
         self.search.config = MctsConfig(**self._mcts_params(True, iteration))
         stats = CollectStats()
         reasons = Counter()
+        adjudicated = Counter()
         wins = [0] * (self.spec.num_players + 1)
         samples = 0
         if cfg.workers > 1:
@@ -194,18 +216,28 @@ class AlphaZeroLearner(Learner):
             batches = selfplay_batches(
                 self.search, self.encoder, self._decision, games=cfg.games_per_iteration,
                 batch_games=self.params.batch_games, spec=self.spec, backend=self.backend, max_plies=cfg.max_plies, seed=self.config.run.seed + iteration * cfg.games_per_iteration + 0,
-                draw_value=draw_value_for_iteration(cfg, iteration), draw_reasons=cfg.draw_reasons)
+                draw_value=draw_value_for_iteration(cfg, iteration), draw_reasons=cfg.draw_reasons,
+                truncation_adjudication=cfg.truncation_adjudication,
+                truncation_lead_value=cfg.truncation_lead_value)
         for trajectories in batches:
             samples += self.ingest_trajectories(trajectories)
             for trajectory in trajectories:
                 stats.games += 1
                 stats.plies += trajectory.plies
                 stats.truncated += int(trajectory.truncated)
+                if cfg.truncation_adjudication == "score" and trajectory.capped:
+                    adjudicated[trajectory.capped_leader()] += 1
                 reasons[trajectory.reason] += 1
                 wins[trajectory.result_index()] += 1
         stats.wins = tuple(wins)
         stats.seconds = time.perf_counter() - start
         stats.extra = {"samples": samples, "terminal_reasons": dict(sorted(reasons.items()))}
+        if cfg.truncation_adjudication == "score":
+            stats.extra.update(capped_adjudicated_seat0=adjudicated[0],
+                               capped_adjudicated_seat1=adjudicated[1],
+                               capped_left_level=adjudicated[None])
+        if self.holdout is not None:
+            stats.extra["holdout_games"] = len(self._holdout_games)
         if self.store is not None:
             stats.extra["datastore"] = self.store.stats()
         return stats
@@ -213,7 +245,7 @@ class AlphaZeroLearner(Learner):
     def update(self, iteration: int) -> UpdateStats:
         start = time.perf_counter()
         if len(self.replay) < max(1, self.config.replay.min_size):
-            return UpdateStats(seconds=time.perf_counter() - start)
+            return UpdateStats(extra=self._holdout_losses(), seconds=time.perf_counter() - start)
         losses, policy_losses, value_losses = [], [], []
         self.network.train()
         try:
@@ -235,7 +267,33 @@ class AlphaZeroLearner(Learner):
         return UpdateStats(steps=len(losses), loss=float(np.mean(losses)) if losses else None,
                            policy_loss=float(np.mean(policy_losses)) if losses else None,
                            value_loss=float(np.mean(value_losses)) if losses else None,
-                           seconds=time.perf_counter() - start)
+                           extra=self._holdout_losses(), seconds=time.perf_counter() - start)
+
+    @torch.no_grad()
+    def _holdout_losses(self) -> dict:
+        """Evaluate at most the newest 1024 rows from the 4096-row held-out buffer."""
+        if self.holdout is None:
+            return {}
+        count = min(1024, len(self.holdout))
+        if not count:
+            return dict(holdout_samples=0, holdout_value_loss=None, holdout_policy_loss=None)
+        indices = (np.arange(self.holdout.position - count, self.holdout.position)
+                   % self.holdout.capacity)
+        was_training = self.network.training
+        self.network.eval()
+        policy_sum, value_sum = 0.0, 0.0
+        try:
+            for begin in range(0, count, 256):
+                batch = self.to_device(self.holdout.take(indices[begin:begin + 256]))
+                with self.autocast():
+                    logits, value = self.network(batch["planes"])
+                logp = masked_log_softmax(logits.float(), batch["mask"]).masked_fill(batch["mask"] <= 0, 0)
+                policy_sum += float(-(batch["policy"] * logp).sum().item())
+                value_sum += float(torch.nn.functional.mse_loss(value.float(), batch["value"], reduction="sum").item())
+        finally:
+            self.network.train(was_training)
+        return dict(holdout_samples=count, holdout_policy_loss=policy_sum / count,
+                    holdout_value_loss=value_sum / count)
 
     def make_agent(self, mode: str = "eval"):
         from ..inference import MctsAgent

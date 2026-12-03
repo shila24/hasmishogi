@@ -15,7 +15,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-#define SS_ABI_VERSION 1
+#define SS_ABI_VERSION 2
 #define SS_ALL_FEATURES 2047
 /* All calls except stop require exclusive access to their handle. Independent handles
  * share no writable state. stop is atomic; destroy must wait for go to return.
@@ -23,7 +23,7 @@ extern "C" {
  * Buffers: NULL + capacity 0 queries element count; all other capacities must suffice.
  * set_position replays the complete history and publishes only after successful validation.
  * go leaves the root unchanged; a budget interruption returns the last complete iteration
- * (or the first legal move, depth 0). A stopped handle stays stopped until clear_stop.
+ * (or a finished partial root / bounded static ordering, depth 0). A stopped handle stays stopped until clear_stop.
  */
 typedef struct ss_handle ss_handle;
 typedef struct ss_options { uint32_t features; int32_t hash_mb, qdepth; } ss_options;
@@ -34,7 +34,7 @@ typedef struct ss_limits {
 typedef struct ss_result {
     uint64_t nodes;
     double elapsed_ms;
-    int32_t move, score, depth, completed, stopped, root_count, mate_plies;
+    int32_t move, score, depth, completed, stopped, root_count, mate_plies, basis; /* 0 static, 1 partial, 2 iteration */
 } ss_result;
 typedef struct ss_root_score { int32_t move, score, depth; } ss_root_score;
 typedef struct ss_state { uint64_t key; int32_t turn, ply, winner, reason; } ss_state;
@@ -71,7 +71,7 @@ SS_API int32_t ss_nnue_encode_records(const uint8_t* records, size_t bytes,
                                       int32_t* out, size_t capacity);
 SS_API int32_t ss_see(ss_handle*, int32_t move, int32_t* out);
 SS_API int32_t ss_go(ss_handle*, const ss_limits*, const int32_t* root_moves, int32_t count, ss_result* out);
-/* Additive ABI v1 entry point. The callback runs on the go thread after each
+/* The callback runs on the go thread after each
  * completed iteration. Result and PV pointers are valid only during the call;
  * mate_plies is zero until the final proof. Return nonzero to request stop.
  * Do not throw across the callback or reenter the handle except for ss_stop.

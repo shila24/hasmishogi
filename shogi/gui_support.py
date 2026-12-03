@@ -199,6 +199,10 @@ class MoveCodeAgent:
         snapshot = game.clone()
         try:
             decision = self.agent.choose(snapshot, limits, cancel)
+        except AgentCancelled as exc:
+            if exc.decision is not None:
+                exc.decision = replace(exc.decision, action=label_to_move(game, exc.decision.action))
+            raise
         finally:
             snapshot.close()
         if type(decision.action) is not int:

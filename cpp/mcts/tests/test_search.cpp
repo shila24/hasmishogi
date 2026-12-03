@@ -38,6 +38,15 @@ struct DrawnAdapter : CappedAdapter {
     bool step(int) { ++ply; return false; }
 };
 void tree_tests() {
+    mcts::Node fpu;
+    fpu.actions = {0, 1}; fpu.prior = {.9, .1};
+    fpu.visits = {1, 0}; fpu.value_sum = {-.4, 0};
+    fpu.total = 1; fpu.value = .8;
+    check(fpu.select(.1) == 1, "Default unvisited Q remains zero");
+    check(fpu.select(.1, 0.) == 0, "First play uses current backed-up mean, not initial value");
+    check(fpu.select(.1, .25) == 0, "First-play reduction prefers visited edge");
+    fpu.visits = {0, 0}; fpu.value_sum = {0, 0}; fpu.total = 0;
+    check(fpu.select(.1, .25) == 0, "Initial network-value FPU preserves prior ordering");
     for (int depth : {1, 2, 3}) {
         for (bool extra_turn : {false, true}) {
             for (bool gumbel : {false, true}) {
@@ -161,6 +170,18 @@ void abi_tests() {
     using Handle = std::unique_ptr<void, decltype(&mz_destroy)>;
     check(mz_abi_version() == MZ_ABI_VERSION, "ABI version");
     check(mz_create(2, 1, 1.5, 0) == nullptr, "Invalid kind");
+    check(mz_fpu(nullptr, 1, .25) == -1, "Null FPU handle rejected");
+    for (double value : {-1., std::numeric_limits<double>::infinity(),
+                         std::numeric_limits<double>::quiet_NaN()}) {
+        Handle handle(mz_create(0, 1, 1.5, 0), mz_destroy);
+        check(mz_fpu(handle.get(), 1, value) == -1, "Invalid FPU reduction rejected");
+    }
+    {
+        Handle handle(mz_create(0, 1, 1.5, 0), mz_destroy);
+        check(mz_fpu(handle.get(), 2, .25) == -1, "Invalid FPU flag rejected");
+        check(mz_fpu(handle.get(), 1, .25) == 0, "Set FPU reduction");
+        check(mz_fpu(handle.get(), 0, 0) == 0, "Disable FPU reduction");
+    }
     for (double value : {std::numeric_limits<double>::quiet_NaN(),
                          std::numeric_limits<double>::infinity(), -1.1, 1.1}) {
         Handle handle(mz_create(0, 1, 1.5, 0), mz_destroy);
@@ -215,6 +236,7 @@ void abi_tests() {
         check(mz_add_shogi(handle.get(), shogi::start_sfen.data(), shogi::start_sfen.size(),
                            settings.data(), 2, nullptr, 0, 0) == 0, "Add before invalid policy update");
         check(mz_draw_policy(handle.get(), -.2, 3) == -1, "Cannot change policy after tree import");
+        check(mz_fpu(handle.get(), 1, .25) == -1, "Cannot change FPU after tree import");
     }
     mcts::Pool pool(4);
     std::vector<int> output(100);

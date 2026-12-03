@@ -58,6 +58,14 @@ int main() {
         AlphaBetaAgent agent;
         auto result = agent.choose(search_game, {2, 10000, 2000000});
         check(result.depth == 2 && result.action >= 0 && search_game.moves().empty(), "Native search failed");
+        const auto first = agent.choose(search_game, {1, 3600000, UINT64_MAX});
+        const auto tiny = agent.choose(search_game, {4, 3600000, 10});
+        check(first.depth == 1 && tiny.depth == 0 && tiny.nodes == 10 && !tiny.completed
+              && tiny.basis == DecisionBasis::Partial, "First iteration must obey node budget");
+        std::atomic_bool cancelled{true};
+        const auto stopped = agent.choose(search_game, {4, 1, 1}, &cancelled);
+        check(stopped.depth == 0 && stopped.nodes == 0 && !stopped.completed
+              && stopped.basis == DecisionBasis::Static, "Cancellation must retain legal fallback");
         std::mt19937 rng(19);
         for (int match = 0; match < 20; ++match) {
             Game random_game;

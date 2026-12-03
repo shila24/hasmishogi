@@ -224,6 +224,13 @@ class SelfplayStore:
                     "truncated": trajectory.truncated, "rewards": trajectory.rewards,
                     "draw_value": trajectory.draw_value, "draw_reasons": trajectory.draw_reasons,
                     "truncation_value": self.truncation_value, "created_at": time.time()}
+        if trajectory.truncation_adjudication == "score":
+            # Keep exact root/mix values for rebuilding adjudicated targets after a restart.
+            metadata.update(capped=trajectory.capped, capped_scores=trajectory.capped_scores,
+                            truncation_adjudication="score",
+                            truncation_lead_value=trajectory.truncation_lead_value,
+                            value_target_extras=[{key: extra[key] for key in ("root_value", "value_target_mix")
+                                                  if key in extra} for extra in trajectory.extras])
         arrays = dict(moves=np.asarray(moves, dtype=np.int16 if self.spec.action_size <= np.iinfo(np.int16).max + 1 else np.int64),
                       players=np.asarray(trajectory.players, dtype=np.int64),
                       decision_plies=np.asarray(decision_plies, dtype=np.int64),
@@ -290,7 +297,11 @@ class SelfplayStore:
             trajectory = Trajectory(actions=game["moves"].tolist(), players=game["players"].tolist(),
                                     rewards=list(game["rewards"]), num_players=game.get("num_players", 2), truncated=game["truncated"],
                                     winner=game["winner"], reason=game["reason"],
-                                    draw_value=game["draw_value"], draw_reasons=tuple(game["draw_reasons"]))
+                                    draw_value=game["draw_value"], draw_reasons=tuple(game["draw_reasons"]),
+                                    capped=game.get("capped", False), capped_scores=game.get("capped_scores"),
+                                    truncation_adjudication=game.get("truncation_adjudication", "none"),
+                                    truncation_lead_value=game.get("truncation_lead_value", 1.0),
+                                    extras=game.get("value_target_extras", []))
             game["value"] = np.asarray([trajectory.value_for(i, game["truncation_value"])
                                         for i in range(count)], dtype=np.float32)
             yield game

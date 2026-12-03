@@ -1,4 +1,4 @@
-# shogi-alphazero-iter270
+# shogi-alphazero-v2-iter200
 
 English summary: Model identity, training record, usage and recorded evaluations.
 
@@ -14,13 +14,13 @@ alphazero の shogi 推論モデル。方策と局面評価を探索に使いま
 
 ```sh
 .venv/bin/python -m pip install -e ".[ai]"
-.venv/bin/python scripts/download_models.py --model shogi-alphazero-iter270
+.venv/bin/python scripts/download_models.py --model shogi-alphazero-v2-iter200
 ```
 
 `.venv/bin/python launch_shogi.py` で GUI を開き、
-「モデル読込」で `models/shogi-alphazero-iter270` を指定します。
+「モデル読込」で `models/shogi-alphazero-v2-iter200` を指定します。
 USI では `Engine=python`、`Mode=strong` を選び、
-`setoption name Model value models/shogi-alphazero-iter270` を設定します。
+`setoption name Model value models/shogi-alphazero-v2-iter200` を設定します。
 
 ## 学習記録
 
@@ -28,12 +28,12 @@ iteration は完了反復数、selected_epoch は配布重みの選択 epoch、c
 
 ```json
 {
-  "iteration": 270,
-  "created_at": "2026-11-17T10:24:57+00:00",
+  "iteration": 200,
+  "created_at": "2026-12-03T03:45:46+00:00",
   "train_device": "cuda",
   "algorithm": "alphazero",
   "configured_iterations": 2000,
-  "source_config_sha256": "959f45b896fdcea4cefb6b6b5bfe6040ea6176771559876bd142d0aed20d5689"
+  "source_config_sha256": "b0cbc1c50066086ee13d49741f4ae53b9e2c261ce8aa743da9ee274375962491"
 }
 ```
 
@@ -47,14 +47,19 @@ iteration は完了反復数、selected_epoch は配布重みの選択 epoch、c
       "simulations": 128,
       "batch_games": 256,
       "temperature_plies": 30,
-      "search_backend": "cpp"
+      "search_backend": "cpp",
+      "fpu_reduction": 0.25,
+      "value_target_mix": 0.5
     }
   },
   "network": {
     "name": "resnet",
     "params": {
       "channels": 128,
-      "blocks": 10
+      "blocks": 10,
+      "policy_channels": 16,
+      "value_channels": 8,
+      "output_init": "small"
     }
   },
   "encoder": {
@@ -71,21 +76,22 @@ iteration は完了反復数、selected_epoch は配布重みの選択 epoch、c
     "lr_schedule": "constant"
   },
   "replay": {
-    "capacity": 200000,
+    "capacity": 1000000,
     "batch_size": 256,
     "min_size": 256,
-    "persist": true
+    "persist": true,
+    "compact": true,
+    "holdout_fraction": 0.05
   },
   "selfplay": {
     "games_per_iteration": 256,
     "max_plies": 400,
     "workers": 1,
     "temperature": 1.0,
-    "temperature_plies": 20,
     "symmetry_augmentation": false,
     "truncation_value": 0.0,
     "draw_value_start": -0.2,
-    "draw_value_end": 0.0,
+    "draw_value_end": -0.1,
     "draw_value_iterations": 100,
     "draw_reasons": [
       "repetition",
@@ -115,17 +121,17 @@ iteration は完了反復数、selected_epoch は配布重みの選択 epoch、c
 }
 ```
 
-設定 SHA256: `7dfc51e68d377dd385ba0328f440b8dda142d9f5f0e584725b41997f41159d9d`
+設定 SHA256: `62472dbfa751e3608456713830eb81f2f2110acaf68234d8117fb6ef8c50e839`
 
 ## 評価
 
-評価 SHA256: `a906c006a216772366222e4eee9137b8459da3f80123bcccd4a8a3e46ae3ec22`
+評価 SHA256: `edd7b5ceab5bf8bbd5d884df5e25651ca96f69b092da5ec7eb6cfda82ef1ef34`
 
 | 日付 | 装置 | 対戦相手 | 探索予算 | 対局数 | 勝–敗–分 | 得点率 | 有効標本数 | 有効得点率 | Wilson 95% 区間 | 打切り数 |
 | --- | --- | --- | --- | ---: | --- | ---: | ---: | ---: | --- | ---: |
-| 2026-12-01T09:31:21+00:00 | cuda:0 | random | 64 simulations, 300 ms | 40 | 37–0–3 | 0.9625 | 40 | 0.9625 | 0.852655–0.991292 | 0 |
-| 2026-12-01T09:44:18+00:00 | cuda:0 | greedy | 64 simulations, 300 ms | 40 | 7–0–33 | 0.5875 | 40 | 0.5875 | 0.433908–0.725758 | 0 |
-| 2026-12-01T09:57:44+00:00 | cuda:0 | alphabeta:1 | 64 simulations, 300 ms | 40 | 5–21–14 | 0.3000 | 40 | 0.3000 | 0.180747–0.454303 | 0 |
-| 2026-12-01T10:04:32.205133+00:00 | cuda:0 | alphabeta:2 | 64 simulations, 300 ms | 40 | 0–40–0 | 0.0000 | 40 | 0.0000 | 0.000000–0.087625 | 0 |
+| 2026-12-03T03:55:42+00:00 | cuda:0 | random | 64 simulations, 300 ms | 40 | 39–1–0 | 0.9750 | 40 | 0.9750 | 0.871183–0.995573 | 0 |
+| 2026-12-03T04:09:05+00:00 | cuda:0 | greedy | 64 simulations, 300 ms | 40 | 18–0–22 | 0.7250 | 40 | 0.7250 | 0.571647–0.838921 | 0 |
+| 2026-12-03T04:20:15+00:00 | cuda:0 | alphabeta:1 | 64 simulations, 300 ms | 40 | 9–20–11 | 0.3625 | 40 | 0.3625 | 0.231739–0.517358 | 0 |
+| 2026-12-03T04:26:37+00:00 | cuda:0 | alphabeta:2 | 64 simulations, 300 ms | 40 | 1–38–1 | 0.0375 | 40 | 0.0375 | 0.008708–0.147345 | 0 |
 
 区間は開始局面・席順のグループ平均を等しく重み付けします。旧形式の区間は記録された実対局数を用います。表示は round half up（四捨五入）で統一し、得点率は対局数の正確な比、区間は計算値の十進表記から丸めます。

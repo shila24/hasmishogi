@@ -13,7 +13,7 @@ from hasami.agents import Agent, SearchLimits, check_cancel
 from .games import get_spec, GameSpec
 from hasami.model import GameLike
 from .games import Encoder
-from .games.base import as_v2, encode_player, terminal_rewards
+from .games.base import as_v2, encode_player, terminal_rewards, unfinished_scores
 from .signature_cache import accepts
 from .encoding import sample_from_policy
 from .search.draw import draw_reasons_for, draw_utility
@@ -72,6 +72,10 @@ class Trajectory:
     plies: int = 0
     draw_value: float = 0.0  # contempt applied to draws whose reason is in draw_reasons (both sides)
     draw_reasons: tuple[str, ...] = field(default_factory=lambda: tuple(getattr(get_spec(), "draw_reasons", ())))
+    capped: bool = False
+    capped_scores: tuple[float, ...] | None = None
+    truncation_adjudication: str = "none"
+    truncation_lead_value: float = 1.0
 
     def __len__(self) -> int:
         return len(self.actions)
@@ -87,15 +91,36 @@ class Trajectory:
     def outcome_value_for(self, index: int, truncation_value: float = 0.0) -> float:
         """Observing-player outcome component for recorded step ``index``.
 
-        Capped games use ``truncation_value``; draws listed in ``draw_reasons`` use the
+        Runner caps may use fixed-seat score adjudication; other truncations use
+        ``truncation_value``. Draws listed in ``draw_reasons`` use the
         annealed contempt ``draw_value`` (symmetric for both players); other draws are 0.
         """
         if self.truncated:
+            if self.capped and self.truncation_adjudication == "score":
+                leader = self.capped_leader()
+                if leader is not None:
+                    return float(self.truncation_lead_value) * (1 if self.players[index] == leader else -1)
             return float(truncation_value)
         draw = draw_utility(self.winner, self.reason, self.draw_value, self.draw_reasons)
         if draw is not None:
             return draw
         return float(self.rewards[self.players[index]])
+
+    def record_cap(self, spec, game) -> None:
+        """Retain runner-cap identity and scores before the engine handle closes."""
+        self.capped = True
+        self.capped_scores = unfinished_scores(spec, game)
+
+    def capped_leader(self) -> int | None:
+        """Return the leading fixed seat, or None for level or unavailable scores."""
+        if self.num_players != 2:
+            raise ValueError("score adjudication requires exactly two players")
+        if self.capped_scores is None:
+            return None
+        if len(self.capped_scores) != 2 or not all(np.isfinite(v) for v in self.capped_scores):
+            raise ValueError("capped_scores must provide one finite score per player")
+        first, second = self.capped_scores
+        return None if first == second else int(second > first)
 
     def value_for(self, index: int, truncation_value: float = 0.0) -> float:
         """Outcome target optionally mixed with this mover's root search value."""
@@ -162,7 +187,7 @@ def run_table_game(
     seats: dict[int, ActorFn | Agent], encoder: Encoder, *, spec: GameSpec | None = None,
     backend: str = "python", max_plies: int | None = None, limits=None,
     rules=None, cancel: threading.Event | None = None, seed: int | None = None,
-    on_finish=None,
+    on_finish=None, truncation_adjudication: str = "none", truncation_lead_value: float = 1.0,
 ) -> Trajectory:
     """Resolve joint steps; record callbacks and give each seat an isolated clone.
 
@@ -180,7 +205,9 @@ def run_table_game(
     seed = secrets.randbits(63) if seed is None else seed
     game = spec.create_game(backend, rules, seed=seed)
     trajectory = Trajectory(game_id=spec.game_id, num_players=spec.num_players,
-                            rewards=[0.0] * spec.num_players, seed=seed)
+                            rewards=[0.0] * spec.num_players, seed=seed,
+                            truncation_adjudication=truncation_adjudication,
+                            truncation_lead_value=truncation_lead_value)
     default_limits = SearchLimits(max_depth=1, time_ms=200, node_limit=20000)
     last = None
     try:
@@ -224,6 +251,8 @@ def run_table_game(
         trajectory.winner = getattr(game.outcome, "winner", -2)
         trajectory.reason = ("max_plies" if trajectory.truncated and not (last and last.truncated)
                              else (last.info.get("reason", game.outcome.reason) if last else game.outcome.reason))
+        if trajectory.truncated and not (last and last.truncated):
+            trajectory.record_cap(spec, game)
         trajectory.draw_value = current_draw_value()
         trajectory.draw_reasons = current_draw_reasons(spec)
         if on_finish is not None:

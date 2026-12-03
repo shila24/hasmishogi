@@ -32,6 +32,7 @@ struct Search {
     mcts::Pool pool;
     double c_puct, truncation_value;
     mcts::DrawPolicy draw_policy;
+    std::optional<double> fpu_reduction;
     bool sealed{};
     Search(int kind, int threads, double c, double value)
         : trees(kind == 0 ? Storage{Trees<mcts::HasamiAdapter>{}} : Storage{Trees<mcts::ShogiAdapter>{}}),
@@ -97,6 +98,18 @@ int32_t mz_draw_policy(void* handle, double value, uint32_t reasons) {
         return 0;
     }, -1);
 }
+int32_t mz_fpu(void* handle, int32_t enabled, double reduction) {
+    return guarded([&]() {
+        auto& s = search(handle);
+        flag(enabled);
+        if (!std::isfinite(reduction) || reduction < 0)
+            throw mcts::Error("Invalid first-play reduction");
+        if (s.sealed || s.visit([](const auto& trees) { return !trees.empty(); }))
+            throw mcts::Error("Set first-play reduction before adding trees");
+        s.fpu_reduction = enabled ? std::optional<double>{reduction} : std::nullopt;
+        return 0;
+    }, -1);
+}
 int32_t mz_add_hasami(void* handle, const uint64_t* boards, size_t boards_capacity,
                      const int32_t* settings, size_t settings_capacity,
                      const int32_t* moves, size_t move_count) {
@@ -144,7 +157,7 @@ int32_t mz_prepare(void* handle, const int32_t* ids, size_t count, int32_t desce
             std::vector<unsigned char> needs(count);
             s.sealed = true;
             s.pool.run(count, [&](std::size_t i) {
-                needs[i] = trees[indices[i]].prepare(descend != 0, s.c_puct, s.truncation_value);
+                needs[i] = trees[indices[i]].prepare(descend != 0, s.c_puct, s.truncation_value, s.fpu_reduction);
             });
             std::size_t rows = 0;
             for (std::size_t i = 0; i < count; ++i) {

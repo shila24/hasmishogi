@@ -142,7 +142,17 @@
           "minLength": 1
         },
         "params": {
-          "type": "object"
+          "type": "object",
+          "properties": {
+            "fpu_reduction": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "description": "PUCT unvisited Q is the mover-relative parent mean minus this reduction, clamped to [-1,1]. Initially uses network value. Null retains Q=0; Gumbel is unchanged at every depth."
+            }
+          }
         }
       },
       "additionalProperties": false
@@ -158,7 +168,30 @@
           "minLength": 1
         },
         "params": {
-          "type": "object"
+          "type": "object",
+          "properties": {
+            "output_init": {
+              "enum": [
+                "default",
+                "small"
+              ],
+              "description": "small zero-initializes final policy/value outputs after standard tower initialization."
+            },
+            "policy_channels": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "value_channels": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            }
+          }
         }
       },
       "additionalProperties": false
@@ -240,6 +273,22 @@
             "minLength": 1
           },
           "description": "end reasons (from the game's outcome.reason) that receive the annealed draw contempt; game specific"
+        },
+        "truncation_adjudication": {
+          "type": "string",
+          "enum": [
+            "none",
+            "score"
+          ],
+          "default": "none",
+          "description": "AlphaZero runner-cap outcome target: none uses truncation_value; score compares two fixed-player scores."
+        },
+        "truncation_lead_value": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "default": 1.0,
+          "description": "Magnitude of the outcome target for unequal scores at a self-play runner cap."
         }
       },
       "additionalProperties": false
@@ -265,6 +314,18 @@
         },
         "persist": {
           "type": "boolean"
+        },
+        "compact": {
+          "type": "boolean",
+          "default": false,
+          "description": "Lossless per-field packed-bit or compressed declared-dtype storage; legacy storage remains default."
+        },
+        "holdout_fraction": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 1,
+          "default": 0,
+          "description": "AlphaZero: ceil(fraction * games_per_iteration) whole games selected with an isolated seeded stream. Latest 4096 rows retained, newest 1024 evaluated in batches up to 256."
         }
       },
       "additionalProperties": false
@@ -422,6 +483,15 @@
           "minimum": 0,
           "default": 0,
           "description": "Uniform random legal joint steps before agent play, shared by seat rotations per cycle. Counted in game plies and max_plies (must not exceed a nonzero cap). Terminal or adapter-truncated prefixes are redrawn, at most 128 attempts. Opening seed defaults to match seed, or zero."
+        },
+        "opening_seed": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "default": null,
+          "minimum": 0,
+          "description": "Fixed random opening stream across evaluations; null retains the match seed."
         }
       },
       "additionalProperties": false

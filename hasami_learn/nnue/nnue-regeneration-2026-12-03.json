@@ -1,0 +1,267 @@
+{
+  "format": "nnue-regeneration-summary-v1",
+  "date": "2026-12-03",
+  "generation": {
+    "settings": {
+      "games": 50000,
+      "seed": 5100,
+      "first_id": 0,
+      "nodes": 1000,
+      "depth": 64,
+      "hash_mb": 8,
+      "max_moves": 320,
+      "opening_plies": 8,
+      "random_until": 32,
+      "random_probability": 0.05,
+      "temperature": 0,
+      "near_best": 100,
+      "quiet_check": true,
+      "quiet_capture": true,
+      "byte_budget": 32212254720,
+      "evaluator": "bootstrap-v1",
+      "evaluator_sha256": "6d363bc62fbdaa7054be376eaeca02ac175739f92c78cf00c46a3b0f258c8389"
+    },
+    "threads": 12,
+    "completed_games": 50000,
+    "positions_written": 3332226,
+    "skipped_depth_zero": 343896,
+    "search_nodes": 5394134080,
+    "session_seconds": 4908.8,
+    "outcomes_by_reason": {
+      "1": 49030,
+      "2": 1,
+      "3": 245,
+      "4": 1,
+      "5": 495,
+      "6": 228
+    }
+  },
+  "training": {
+    "device": "cuda",
+    "shards": 50000,
+    "positions": 3332226,
+    "seed": 5151,
+    "variants": {
+      "plain": {
+        "metrics": [
+          {
+            "epoch": 1,
+            "lr": 0.001,
+            "train_loss": 0.5075379635999566,
+            "train_records": 3000452,
+            "validation_loss": 0.5377198904888371,
+            "validation_records": 331774,
+            "teacher_correlation": 0.9120775776044541,
+            "teacher_correlation_basis": "scores and predictions clipped to +/-3000 cp",
+            "sigmoid_correlation": 0.9245862790980676,
+            "result_correlation": 0.29256935304593057,
+            "result_correlation_records": 331774,
+            "best_epoch": 1,
+            "best_validation_loss": 0.5377198904888371,
+            "early_stopped": false
+          },
+          {
+            "epoch": 2,
+            "lr": 0.001,
+            "train_loss": 0.49266869429995575,
+            "train_records": 3000452,
+            "validation_loss": 0.5378777385340076,
+            "validation_records": 331774,
+            "teacher_correlation": 0.9153878773280347,
+            "teacher_correlation_basis": "scores and predictions clipped to +/-3000 cp",
+            "sigmoid_correlation": 0.9283658558114827,
+            "result_correlation": 0.2937756336187194,
+            "result_correlation_records": 331774,
+            "best_epoch": 1,
+            "best_validation_loss": 0.5377198904888371,
+            "early_stopped": false
+          },
+          {
+            "epoch": 3,
+            "lr": 0.001,
+            "train_loss": 0.4878408981846996,
+            "train_records": 3000452,
+            "validation_loss": 0.5391239667045209,
+            "validation_records": 331774,
+            "teacher_correlation": 0.9179956821612597,
+            "teacher_correlation_basis": "scores and predictions clipped to +/-3000 cp",
+            "sigmoid_correlation": 0.9293356626154525,
+            "result_correlation": 0.2934248469940159,
+            "result_correlation_records": 331774,
+            "best_epoch": 1,
+            "best_validation_loss": 0.5377198904888371,
+            "early_stopped": true
+          }
+        ],
+        "selection": {
+          "selected_epoch": 1,
+          "best_validation_loss": 0.5377198904888371,
+          "early_stopped": true
+        },
+        "seconds": 162.2,
+        "matches": {
+          "nodes1000": {
+            "games": 400,
+            "wins": 73,
+            "losses": 322,
+            "draws": 5,
+            "score_rate": 0.18875,
+            "ci_low": 0.15343059752008378,
+            "ci_high": 0.22999102125321744
+          },
+          "nodes10000": {
+            "games": 400,
+            "wins": 58,
+            "losses": 342,
+            "draws": 0,
+            "score_rate": 0.145,
+            "ci_low": 0.1138699785258184,
+            "ci_high": 0.18288399629995486
+          },
+          "time10ms": {
+            "games": 400,
+            "wins": 66,
+            "losses": 331,
+            "draws": 3,
+            "score_rate": 0.16875,
+            "ci_low": 0.13523636542369472,
+            "ci_high": 0.20856575897359375
+          }
+        }
+      },
+      "factorised": {
+        "metrics": [
+          {
+            "epoch": 1,
+            "lr": 0.001,
+            "train_loss": 0.5019140160735306,
+            "train_records": 3000452,
+            "validation_loss": 0.5311071905958017,
+            "validation_records": 331774,
+            "teacher_correlation": 0.9324465093398004,
+            "teacher_correlation_basis": "scores and predictions clipped to +/-3000 cp",
+            "sigmoid_correlation": 0.9449071598840043,
+            "result_correlation": 0.29604505107343326,
+            "result_correlation_records": 331774,
+            "best_epoch": 1,
+            "best_validation_loss": 0.5311071905958017,
+            "early_stopped": false
+          },
+          {
+            "epoch": 2,
+            "lr": 0.001,
+            "train_loss": 0.49130735892754257,
+            "train_records": 3000452,
+            "validation_loss": 0.5328169110526111,
+            "validation_records": 331774,
+            "teacher_correlation": 0.9304475674581631,
+            "teacher_correlation_basis": "scores and predictions clipped to +/-3000 cp",
+            "sigmoid_correlation": 0.9448078769376623,
+            "result_correlation": 0.2972234499886519,
+            "result_correlation_records": 331774,
+            "best_epoch": 1,
+            "best_validation_loss": 0.5311071905958017,
+            "early_stopped": false
+          },
+          {
+            "epoch": 3,
+            "lr": 0.001,
+            "train_loss": 0.48725031084012216,
+            "train_records": 3000452,
+            "validation_loss": 0.5349185139278022,
+            "validation_records": 331774,
+            "teacher_correlation": 0.9309627751878534,
+            "teacher_correlation_basis": "scores and predictions clipped to +/-3000 cp",
+            "sigmoid_correlation": 0.9450176903911205,
+            "result_correlation": 0.296900877861834,
+            "result_correlation_records": 331774,
+            "best_epoch": 1,
+            "best_validation_loss": 0.5311071905958017,
+            "early_stopped": true
+          }
+        ],
+        "selection": {
+          "selected_epoch": 1,
+          "best_validation_loss": 0.5311071905958017,
+          "early_stopped": true
+        },
+        "seconds": 175.7,
+        "matches": {
+          "nodes1000": {
+            "games": 400,
+            "wins": 156,
+            "losses": 237,
+            "draws": 7,
+            "score_rate": 0.39875,
+            "ci_low": 0.35194738900735545,
+            "ci_high": 0.4474789207140799
+          },
+          "nodes10000": {
+            "games": 400,
+            "wins": 140,
+            "losses": 259,
+            "draws": 1,
+            "score_rate": 0.35125,
+            "ci_low": 0.30608517754027487,
+            "ci_high": 0.3992448330381301
+          },
+          "time10ms": {
+            "games": 400,
+            "wins": 139,
+            "losses": 258,
+            "draws": 3,
+            "score_rate": 0.35125,
+            "ci_low": 0.30608517754027487,
+            "ci_high": 0.3992448330381301
+          }
+        }
+      }
+    }
+  },
+  "previous": {
+    "date": "2026-11-16",
+    "positions": 3619695,
+    "games": 50000,
+    "nodes": 1000,
+    "factorised": {
+      "best_validation_loss": 0.5757099675982699,
+      "teacher_correlation": 0.8754297275342816,
+      "matches": {
+        "nodes1000": [
+          129,
+          205,
+          66
+        ],
+        "nodes10000": [
+          72,
+          326,
+          2
+        ],
+        "time10ms": [
+          105,
+          246,
+          49
+        ]
+      }
+    },
+    "plain": {
+      "matches": {
+        "nodes1000": [
+          133,
+          224,
+          43
+        ],
+        "nodes10000": [
+          41,
+          354,
+          5
+        ],
+        "time10ms": [
+          72,
+          306,
+          22
+        ]
+      }
+    }
+  }
+}

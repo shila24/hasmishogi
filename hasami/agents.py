@@ -40,6 +40,8 @@ class Decision:
     completed: bool = True
     # Optional, JSON-serialisable diagnostics (e.g. belief outputs for the dashboard); never required.
     extra: dict = field(default_factory=dict)
+    # Alpha-beta provenance; other agent families leave this unspecified.
+    basis: str = "unspecified"
 
 
 class Agent(Protocol):
@@ -48,12 +50,16 @@ class Agent(Protocol):
 
 
 class AgentCancelled(RuntimeError):
-    pass
+    """Report cancellation with an optional best decision for the supplied root."""
+
+    def __init__(self, *args, decision: Decision | None = None):
+        super().__init__(*args)
+        self.decision = decision
 
 
-def check_cancel(cancel):
+def check_cancel(cancel, *, decision: Decision | None = None):
     if cancel is not None and cancel.is_set():
-        raise AgentCancelled("Agent request was cancelled")
+        raise AgentCancelled("Agent request was cancelled", decision=decision)
 
 
 class RandomAgent:
@@ -121,6 +127,7 @@ class _PythonSearch:
         self.limits, self.cancel = limits, cancel
         self.start = time.monotonic()
         self.nodes = 0
+        self.partial = None
         # Hints influence ordering only, never value reuse or pruning correctness.
         self.hints: dict[tuple, int] = {}
 
@@ -129,15 +136,17 @@ class _PythonSearch:
 
     def check(self):
         if ((self.cancel is not None and self.cancel.is_set())
-                or self.nodes >= self.limits.node_limit or self.elapsed() >= self.limits.time_ms):
+                or self.nodes >= self.limits.node_limit
+                or self.elapsed() >= self.limits.time_ms):
             raise _Stop
 
-    def ordered(self, game):
+    def ordered(self, game, *, bounded_fallback=False):
         p = game.position
         hint = self.hints.get(p.key(), -1)
         ranked = []
         for action in game.legal_actions():
-            self.check()
+            if not bounded_fallback:
+                self.check()
             source, target = divmod(action, 81)
             me = (p.pieces(p.turn) ^ (1 << source)) | (1 << target)
             captured = captured_after_move(me, p.pieces(1 - p.turn), target, game.rules.edge_capture)
@@ -165,6 +174,8 @@ class _PythonSearch:
                 game.undo()
             if score > best:
                 best, best_action = score, action
+            if ply == 0:
+                self.partial = best, best_action
             alpha = max(alpha, score)
             if alpha >= beta:
                 break
@@ -175,16 +186,21 @@ class _PythonSearch:
 
 
 class AlphaBetaAgent:
-    """Use native search for a native game and independent Python search otherwise."""
+    """Return the deepest iteration, finished partial roots, or a static fallback.
+
+    Budgets and cancellation bind from depth one. Cancellation raises
+    AgentCancelled carrying the decision. Depth zero never labels a complete
+    iteration; basis distinguishes partial search from static ordering.
+    """
     def choose(self, game, limits, cancel=None):
-        check_cancel(cancel)
         if getattr(game, "backend", None) == "cpp":
-            decision = Decision(**game.search(limits.max_depth, limits.time_ms, limits.node_limit))
-            check_cancel(cancel)
+            decision = Decision(**game.search(limits.max_depth, limits.time_ms, limits.node_limit, cancel=cancel))
+            check_cancel(cancel, decision=decision)
             return decision
         search = _PythonSearch(limits, cancel)
         actions = game.legal_actions()
         if not actions:
+            check_cancel(cancel)
             raise ValueError("No legal action is available")
         action, score, completed_depth = actions[0], evaluate(game.position), 0
         work = game.clone()
@@ -197,9 +213,18 @@ class AlphaBetaAgent:
                     break
         finally:
             work.close()
-        check_cancel(cancel)
-        return Decision(action, score, completed_depth, search.nodes, search.elapsed(),
-                        completed_depth == limits.max_depth)
+        basis = "iteration"
+        if not completed_depth:
+            if search.partial is not None:
+                score, action = search.partial
+                basis = "partial"
+            else:
+                action = search.ordered(game, bounded_fallback=True)[0]
+                basis = "static"
+        decision = Decision(action, score, completed_depth, search.nodes, search.elapsed(),
+                            completed_depth == limits.max_depth, basis=basis)
+        check_cancel(cancel, decision=decision)
+        return decision
 
 
 class SubprocessAgent:

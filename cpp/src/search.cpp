@@ -21,6 +21,7 @@ public:
     const std::atomic_bool* cancel;
     Clock::time_point start = Clock::now();
     std::uint64_t nodes = 0;
+    int partial_action = -1, partial_score = -kInfinity;
     // Store moves only. History-dependent scores are deliberately NOT cached.
     std::unordered_map<Position, int, PositionHash> hints;
 
@@ -31,7 +32,7 @@ public:
         if ((cancel && cancel->load()) || nodes >= limits.node_limit || elapsed() >= limits.time_ms)
             throw Stop{};
     }
-    std::vector<int> ordered(const Game& game) {
+    std::vector<int> ordered(const Game& game, bool bounded_fallback = false) {
         auto actions = game.legal_actions();
         const auto& p = game.position();
         int hint = -1;
@@ -40,7 +41,7 @@ public:
         std::vector<std::pair<int, int>> ranked;
         ranked.reserve(actions.size());
         for (int a : actions) {
-            check();
+            if (!bounded_fallback) check();
             Bits me = p.pieces(p.turn);
             me.clear(a / 81); me.set(a % 81);
             Bits taken = captured_after_move(me, p.pieces(1 - p.turn), a % 81,
@@ -72,6 +73,7 @@ public:
             catch (...) { game.undo(); throw; }
             game.undo();
             if (score > best) { best = score; best_action = a; }
+            if (ply == 0) { partial_action = best_action; partial_score = best; }
             alpha = std::max(alpha, score);
             if (alpha >= beta) break;
         }
@@ -114,7 +116,14 @@ SearchResult AlphaBetaAgent::choose(const Game& source, const SearchLimits& limi
         try {
             auto [score, action] = search.negamax(game, depth, -kInfinity, kInfinity, 0);
             result.action = action; result.score = score; result.depth = depth;
+            result.basis = DecisionBasis::Iteration;
         } catch (const Stop&) { break; }
+    }
+    if (!result.depth) {
+        if (search.partial_action >= 0) {
+            result.action = search.partial_action; result.score = search.partial_score;
+            result.basis = DecisionBasis::Partial;
+        } else result.action = search.ordered(source, true).front();
     }
     result.nodes = search.nodes;
     result.elapsed_ms = search.elapsed();

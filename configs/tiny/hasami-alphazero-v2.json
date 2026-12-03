@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "run": {
+    "run_id": "tiny-hasami-alphazero-v2",
+    "output_dir": "runs",
+    "iterations": 2,
+    "seed": 1,
+    "backend": "python",
+    "checkpoint_every": 1,
+    "eval_every": 1,
+    "keep_checkpoints": 5,
+    "notes": "Tiny Hasami shogi AlphaZero v2 integration configuration.",
+    "checkpoint_every_seconds": 600
+  },
+  "device": {
+    "device": "cpu",
+    "amp": "off",
+    "threads": 2,
+    "deterministic": false,
+    "inference_batch": 2
+  },
+  "algorithm": {
+    "name": "alphazero",
+    "params": {
+      "simulations": 2,
+      "batch_games": 2,
+      "search_backend": "python",
+      "fpu_reduction": 0.25,
+      "value_target_mix": 0.5,
+      "temperature_plies": 20
+    }
+  },
+  "network": {
+    "name": "resnet",
+    "params": {
+      "channels": 8,
+      "blocks": 1,
+      "policy_channels": 4,
+      "value_channels": 2,
+      "output_init": "small",
+      "hidden": 16
+    }
+  },
+  "encoder": {
+    "name": "hasami-enc-v1",
+    "params": {}
+  },
+  "selfplay": {
+    "games_per_iteration": 4,
+    "max_plies": 4,
+    "workers": 1,
+    "temperature": 1.0,
+    "symmetry_augmentation": true,
+    "truncation_value": 0.0,
+    "truncation_adjudication": "score",
+    "truncation_lead_value": 1.0,
+    "draw_value_start": -0.2,
+    "draw_value_end": -0.1,
+    "draw_value_iterations": 100,
+    "draw_reasons": [
+      "repetition"
+    ]
+  },
+  "replay": {
+    "capacity": 64,
+    "batch_size": 8,
+    "min_size": 1,
+    "persist": true,
+    "compact": true,
+    "holdout_fraction": 0.25
+  },
+  "optimizer": {
+    "name": "adam",
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "grad_clip": 1.0,
+    "updates_per_iteration": 1,
+    "lr_schedule": "constant"
+  },
+  "opponents": {
+    "strategy": "self",
+    "pool_size": 8,
+    "snapshot_every": 0,
+    "classical": [
+      "random",
+      "greedy"
+    ],
+    "classical_weight": 0.0,
+    "exploiter_every": 0,
+    "params": {}
+  },
+  "evaluation": {
+    "games": 2,
+    "opponents": [
+      "random"
+    ],
+    "swap_sides": true,
+    "max_plies": 4,
+    "limits": {
+      "max_depth": 1,
+      "time_ms": 100,
+      "node_limit": 10
+    },
+    "simulations": 2,
+    "save_records": false,
+    "opening_plies": 2,
+    "opening_seed": 7
+  },
+  "datastore": {
+    "enabled": false,
+    "max_games": 10000,
+    "max_bytes": 32212254720,
+    "path": null
+  }
+}

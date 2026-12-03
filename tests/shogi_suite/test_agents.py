@@ -93,8 +93,8 @@ class AgentTests(unittest.TestCase):
         game = create_game()
         before = snapshot(game)
         decision = AlphaBetaAgent().choose(game, SearchLimits(max_depth=8, time_ms=10000, node_limit=1))
-        self.assertEqual(decision.nodes, 1)
-        self.assertEqual(decision.depth, 0)
+        first = AlphaBetaAgent().choose(game, SearchLimits(max_depth=1, time_ms=10000))
+        self.assertEqual((decision.depth, decision.nodes, decision.basis), (0, 1, "static"))
         self.assertFalse(decision.completed)
         self.assertIn(decision.action, game.legal_actions())
         start = time.monotonic()
@@ -109,8 +109,10 @@ class AgentTests(unittest.TestCase):
             event.set()
             return result
         with patch.object(type(game), "play", cancelling_play):
-            with self.assertRaises(AgentCancelled):
+            with self.assertRaises(AgentCancelled) as caught:
                 AlphaBetaAgent().choose(game, SearchLimits(), event)
+            result = caught.exception.decision
+            self.assertEqual((result.depth, result.basis), (0, "static"))
         self.assertEqual(snapshot(game), before)
 
     def test_search_declaration_and_mate(self):

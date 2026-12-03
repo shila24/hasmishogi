@@ -66,7 +66,9 @@ class Trainer:
         self.init_checkpoint: dict[str, Any] | None = None
         if resume is None and config.run.init_checkpoint is not None:
             self._warm_start(learner_cls.required_head)
-        self.replay = ReplayBuffer(config.replay.capacity, fields_for(self.spec, self.encoder.num_planes, learner_cls.replay_kind), self.rng) if learner_cls.replay_kind else None
+        if config.replay.holdout_fraction and config.algorithm.name != "alphazero":
+            raise ConfigError("replay.holdout_fraction requires alphazero")
+        self.replay = ReplayBuffer(config.replay.capacity, fields_for(self.spec, self.encoder.num_planes, learner_cls.replay_kind), self.rng, compact=config.replay.compact) if learner_cls.replay_kind else None
         self.metrics = MetricsLogger(runlock.writer_path(self.run_dir / "metrics.jsonl"), config.run.run_id, str(self.device), echo=echo)
         self.opponents = OpponentPool(config.opponents, self.device, self.encoder, self.rng, self.run_dir, seed=config.run.seed, spec=self.spec,
                                       game_params=dict(config.game.params))
@@ -97,6 +99,8 @@ class Trainer:
                  "parameters": sum(p.numel() for p in self.network.parameters())}
         if self.init_checkpoint is not None:
             extra["init_checkpoint"] = dict(self.init_checkpoint)
+        if config.warnings():
+            extra["warnings"] = config.warnings()
         if self.replay is not None:
             extra.update(replay_capacity=self.replay.capacity,
                          replay_sample_bytes=self.replay.sample_nbytes,
@@ -203,6 +207,11 @@ class Trainer:
                 replay = temporary / "replay_snapshot.npz"
                 self.replay.save(replay)
                 state["replay_snapshot_sha256"] = sha256_file(replay)
+                holdout = getattr(self.learner, "holdout", None)
+                if holdout is not None:
+                    held_file = temporary / "holdout_snapshot.npz"
+                    holdout.save(held_file)
+                    state["holdout_snapshot_sha256"] = sha256_file(held_file)
                 atomic_write_json(temporary / "trainer_state.json", state)
 
         save_checkpoint(directory, self.network, self.manifest(iteration, metrics), learner_state, state,
@@ -295,6 +304,13 @@ class Trainer:
             replay_file = target / "replay.npz"
         if self.replay is not None and self.config.replay.persist and replay_file.is_file():
             self.replay.load(replay_file)
+        holdout = getattr(self.learner, "holdout", None)
+        if holdout is not None and self.config.replay.persist:
+            held_file = target / "holdout_snapshot.npz"
+            checksum = (loaded.trainer_state or {}).get("holdout_snapshot_sha256")
+            if not checksum or not held_file.is_file() or sha256_file(held_file) != checksum:
+                raise ConfigError("held-out replay snapshot is missing or corrupt")
+            holdout.load(held_file)
         self.last_checkpoint = target
         if target.is_relative_to(self.run_dir):
             write_latest_pointer(self.run_dir, target, self.iteration)
@@ -328,7 +344,7 @@ class Trainer:
                 records_dir = runlock.writer_path(records_dir)
             match = play_matches(agent, opponent, cfg.games, backend=self.backend, max_plies=cfg.max_plies, limits=limits,
                                  opponent_limits=opp_limits or limits, swap_sides=cfg.swap_sides, records_dir=records_dir, spec=self.spec, seed=self.config.run.seed + iteration * cfg.games,
-                                 opening_plies=cfg.opening_plies)
+                                 opening_plies=cfg.opening_plies, opening_seed=cfg.opening_seed)
             results[spec] = match.to_dict()
             self.metrics.log("evaluation", iteration, opponent=spec, games=match.games, wins=[match.wins, match.losses, match.draws],
                              truncated=match.truncated, plies=match.plies, seconds=match.seconds, win_rate=match.win_rate,
@@ -381,8 +397,17 @@ class Trainer:
                              extra={**{k: v for k, v in collect.extra.items() if k != "terminal_reasons"},
                                     "draw_value": draw_value})
             update = self.learner.update(iteration)
+            holdout_metrics = {key: value for key, value in update.extra.items() if key.startswith("holdout_")}
             self.metrics.log("update", iteration, steps=update.steps, loss=update.loss, policy_loss=update.policy_loss, value_loss=update.value_loss,
-                             seconds=update.seconds, replay_size=len(self.replay) if self.replay else 0, extra=update.extra)
+                             seconds=update.seconds, replay_size=len(self.replay) if self.replay else 0,
+                             **holdout_metrics, extra={key: value for key, value in update.extra.items() if key not in holdout_metrics})
+            if self.replay is not None and self.replay.compact:
+                storage = self.replay.nbytes()
+                if getattr(self.learner, "holdout", None) is not None:
+                    storage += self.learner.holdout.nbytes()
+                warning = memory_warning(storage)
+                if warning:
+                    self.metrics.log("info", iteration, extra={"warnings": [warning], "replay_storage_bytes": storage})
             if not self._stop_reason and cfg.opponents.snapshot_every and iteration % cfg.opponents.snapshot_every == 0:
                 entry = self.opponents.add_snapshot(self.network, self.manifest(iteration), iteration)
                 self.metrics.log("opponent_pool", iteration, opponent=entry.entry_id, extra={"pool": self.opponents.stats()})

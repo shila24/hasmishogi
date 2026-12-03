@@ -170,8 +170,11 @@ class ShogiAdapterTests(unittest.TestCase):
         cancel.set()
         agent, limits = self.spec.baseline_agent("alphabeta:2")
         created.clear(); closed.clear()
-        with self.assertRaises(AgentCancelled):
+        with self.assertRaises(AgentCancelled) as caught:
             agent.choose(game, limits, cancel)
+        decision = caught.exception.decision
+        self.assertEqual((decision.depth, decision.nodes, decision.basis), (0, 0, "static"))
+        self.assertIn(decision.action, self.spec.legal_actions(game, game.position.turn))
         self.assertTrue(every_clone_closed())
 
     def test_default_cap_and_rules_params(self):

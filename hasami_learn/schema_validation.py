@@ -17,7 +17,7 @@ KEYWORDS = ANNOTATIONS | {
     "$defs", "type", "const", "enum", "not", "properties", "required",
     "additionalProperties", "propertyNames", "minProperties", "items",
     "minItems", "maxItems", "minimum", "maximum", "exclusiveMinimum",
-    "minLength", "pattern",
+    "exclusiveMaximum", "minLength", "pattern",
 }
 
 
@@ -123,6 +123,8 @@ def validate_subset(schema: Any, data: Any) -> list[str]:
                 error("above maximum")
             if "exclusiveMinimum" in spec and value <= spec["exclusiveMinimum"]:
                 error("not above exclusive minimum")
+            if "exclusiveMaximum" in spec and value >= spec["exclusiveMaximum"]:
+                error("not below exclusive maximum")
         return errors
 
     return visit(schema, data, "$")

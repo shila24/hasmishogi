@@ -187,6 +187,34 @@ class PresentationTests(unittest.TestCase):
 
 
 class LearnedActionTests(unittest.TestCase):
+    def test_cancelled_policy_decision_is_translated_and_discarded_by_worker(self):
+        import queue
+        import threading
+        from hasami.agents import AgentCancelled, Decision, SearchLimits
+        from shogi.encoding import move_label
+        from shogi.gui_support import run_worker
+        from tests.shogi_suite.support import snapshot
+
+        game = create_game()
+        self.addCleanup(game.close)
+        before = snapshot(game)
+        move = game.legal_actions()[-1]
+        decision = Decision(move_label(game, move), score=123, basis='partial', completed=False)
+
+        def cancelled(*args):
+            raise AgentCancelled('cancelled', decision=decision)
+
+        agent = MoveCodeAgent(SimpleNamespace(choose=cancelled))
+        with self.assertRaises(AgentCancelled) as caught:
+            agent.choose(game, SearchLimits())
+        self.assertEqual(caught.exception.decision.action, move)
+        self.assertEqual(caught.exception.decision.basis, 'partial')
+        results = queue.Queue()
+        run_worker(results, 7, 'ai', lambda work, cancel: agent.choose(work, SearchLimits(), cancel),
+                   game.clone(), threading.Event())
+        self.assertEqual(results.get_nowait(), (7, 'ai', None, (True, 'cancelled')))
+        self.assertEqual(snapshot(game), before)
+
     def test_policy_labels_converted_for_both_sides_and_declaration(self):
         from hasami.agents import Decision, SearchLimits
         from shogi.encoding import move_label

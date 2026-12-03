@@ -98,14 +98,27 @@ def init_weights(module: nn.Module) -> None:
         nn.init.zeros_(module.bias)
 
 
+def init_outputs(head: nn.Module, output_init: str) -> None:
+    """Optionally start with zero logits and value, preserving tower initialization."""
+    if output_init not in ("default", "small"):
+        raise ValueError("output_init must be 'default' or 'small'")
+    if output_init == "small":
+        branches = (head.policy, head.value) if isinstance(head, PolicyValueHead) else (head.q,)
+        for branch in branches:
+            layer = next(layer for layer in reversed(branch) if isinstance(layer, nn.Linear))
+            nn.init.zeros_(layer.weight)
+            nn.init.zeros_(layer.bias)
+
+
 class PolicyValueHead(nn.Module):
     """Map a (B, features) tensor to (policy_logits (B, action_size), value (B,))."""
 
-    def __init__(self, features: int, hidden: int = 256, action_size: int | None = None) -> None:
+    def __init__(self, features: int, hidden: int = 256, action_size: int | None = None,
+                 value_features: int | None = None) -> None:
         super().__init__()
         action_size = get_spec().action_size if action_size is None else action_size
-        self.policy = nn.Sequential(nn.Linear(features, hidden, action_size), nn.ReLU(inplace=True), nn.Linear(hidden, action_size))
-        self.value = nn.Sequential(nn.Linear(features, hidden // 2), nn.ReLU(inplace=True), nn.Linear(hidden // 2, 1), nn.Tanh())
+        self.policy = nn.Sequential(nn.Linear(features, hidden), nn.ReLU(inplace=True), nn.Linear(hidden, action_size))
+        self.value = nn.Sequential(nn.Linear(features if value_features is None else value_features, hidden // 2), nn.ReLU(inplace=True), nn.Linear(hidden // 2, 1), nn.Tanh())
 
     def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         return self.policy(x), self.value(x).squeeze(-1)
@@ -117,7 +130,7 @@ class QHead(nn.Module):
     def __init__(self, features: int, hidden: int = 256, action_size: int | None = None) -> None:
         super().__init__()
         action_size = get_spec().action_size if action_size is None else action_size
-        self.q = nn.Sequential(nn.Linear(features, hidden, action_size), nn.ReLU(inplace=True), nn.Linear(hidden, action_size))
+        self.q = nn.Sequential(nn.Linear(features, hidden), nn.ReLU(inplace=True), nn.Linear(hidden, action_size))
 
     def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, None]:
         return self.q(x), None

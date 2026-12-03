@@ -138,9 +138,13 @@ def paired_intervention(advisor, game, levels, actions, seeds, *, max_plies, sty
 
 
 def reference_move(advisor, game, simulations=800):
+    from .inference import stored_fpu_params
+
     engine = advisor.engine
     search = MCTS(batched_evaluator(engine.network, engine.device, "off"), engine.encoder,
-                  MctsConfig(simulations=simulations, add_noise=False), np.random.default_rng(0), spec=advisor.spec)
+                  MctsConfig(simulations=simulations, add_noise=False,
+                             **stored_fpu_params(getattr(engine, "manifest", None))),
+                  np.random.default_rng(0), spec=advisor.spec)
     result = search.run(game)
     legal = advisor.spec.legal_actions(game, mover(advisor.spec, game))
     return min(legal, key=lambda a: (-result.visits[a], a))
@@ -500,9 +504,10 @@ def run_comparison(checkpoint, *, output, b_checkpoint=None, c_checkpoint=None,
     if "C" in original_models:
         from hasami.agents import SearchLimits
         from .evaluation import play_matches
-        from .inference import MctsAgent
+        from .inference import MctsAgent, stored_fpu_params
         model = original_models["C"]
         agent = MctsAgent(model.engine.network, model.engine.encoder, model.engine.device,
+                          mcts_params=stored_fpu_params(getattr(model.engine, "manifest", None)),
                           simulations=reference_simulations, rng=np.random.default_rng(seed), spec=reference.spec)
         opponent, limits = reference.spec.baseline_agent("random", seed)
         match = play_matches(agent, opponent, 2 * rollouts, spec=reference.spec, backend=backend,

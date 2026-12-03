@@ -96,6 +96,7 @@ DataWriter::DataWriter(const std::string& path) : path_(path) {
 }
 void DataWriter::append(const Record& record) {
     if (closed_) throw shogi::Error("Closed hlnn1 writer");
+    if (!record.depth) throw shogi::Error("Cannot write hlnn1 depth 0 label: no completed search iteration");
     const auto data=pack(record);
     stream_.write(reinterpret_cast<const char*>(data.data()),data.size());
     if (!stream_) throw shogi::Error("Cannot write hlnn1 record");

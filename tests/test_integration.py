@@ -6,6 +6,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 from hasami import create_game
 from hasami.agents import (AgentRegistry, RandomAgent, GreedyAgent, AlphaBetaAgent,
                           SearchLimits, SubprocessAgent, AgentCancelled, evaluate)
@@ -134,23 +135,67 @@ class IntegrationTests:
         game.play(result.action)
         self.assertNotEqual(game.outcome.winner, 0)
 
-    def test_search_one_node_returns_legal_fallback(self):
-        game = self.game()
-        result = AlphaBetaAgent().choose(game, SearchLimits(4, 10000, 1))
-        self.assertIn(result.action, game.legal_actions())
-        self.assertEqual(result.depth, 0)
-        self.assertFalse(result.completed)
-        self.assertLessEqual(result.nodes, 1)
+    def test_search_tiny_budget_retains_finished_roots(self):
+        positions = [None,
+                     setup([38,67,72,73,74,75], [39,0,1,2,3]),
+                     setup([38,67,72,73,74,75,76,77,78], [39,37,3,0,1,2,4])]
+        for position in positions:
+            game = self.game(position)
+            before = record_dict(game)
+            expected = AlphaBetaAgent().choose(game, SearchLimits(1, 3600000, 2**64-1))
+            for nodes in (1, 10):
+                with self.subTest(position=position, nodes=nodes):
+                    result = AlphaBetaAgent().choose(game, SearchLimits(4, 3600000, nodes))
+                    self.assertIn(result.action, game.legal_actions())
+                    self.assertEqual(result.depth, 0)
+                    self.assertIn(result.basis, ("partial", "static"))
+                    self.assertFalse(result.completed)
+                    self.assertLessEqual(result.nodes, nodes)
+            self.assertEqual(record_dict(game), before)
+
+    def test_search_stored_pre_change_decisions(self):
+        from tests.shogi_suite.test_first_iteration import LIMITS, fixed_games, stable_decision
+        from tests.shogi_suite.search_first_iteration_baseline import EXPECTED
+        expected = EXPECTED["hasami_native" if self.backend == "cpp" else "hasami_python"]
+        for index, game in enumerate(fixed_games(lambda: self.game())):
+            for depth, nodes in LIMITS:
+                with self.subTest(position=index, depth=depth, nodes=nodes):
+                    result = AlphaBetaAgent().choose(game, SearchLimits(depth, 3600000, nodes))
+                    self.assertEqual(stable_decision(result), expected[index][f"{depth}/{nodes}"])
 
     def test_agent_cancellation(self):
         cancel = threading.Event()
         cancel.set()
-        with self.assertRaises(AgentCancelled):
-            AlphaBetaAgent().choose(self.game(), SearchLimits(), cancel)
+        game = self.game()
+        before = record_dict(game), game.history_keys()
+        with self.assertRaises(AgentCancelled) as caught:
+            AlphaBetaAgent().choose(game, SearchLimits(), cancel)
+        result = caught.exception.decision
+        self.assertEqual((result.depth, result.nodes, result.basis), (0, 0, "static"))
+        self.assertIn(result.action, game.legal_actions())
+        self.assertEqual((record_dict(game), game.history_keys()), before)
 
 
 class PythonIntegrationTests(IntegrationTests, unittest.TestCase):
     backend = "python"
+
+    def test_expired_clock_returns_static(self):
+        game = self.game()
+        expected = AlphaBetaAgent().choose(game, SearchLimits(1, 3600000, 2**64-1))
+        with patch("hasami.agents.time.monotonic", side_effect=[0.0] + [1.0] * 10000):
+            result = AlphaBetaAgent().choose(game, SearchLimits(4, 1, 2**64-1))
+        self.assertEqual((result.depth, result.nodes, result.basis), (0, 0, "static"))
+
+    def test_cancel_during_first_iteration_preserves_root(self):
+        game = self.game()
+        before = record_dict(game)
+        cancel = unittest.mock.Mock()
+        cancel.is_set.side_effect = [False] * 75 + [True] * 100
+        with self.assertRaises(AgentCancelled) as caught:
+            AlphaBetaAgent().choose(game, SearchLimits(4, 3600000, 1000), cancel)
+        result = caught.exception.decision
+        self.assertEqual((result.depth, result.basis), (0, "partial"))
+        self.assertEqual(record_dict(game), before)
 
 
 @unittest.skipUnless(native_available(), "Native library is not built")

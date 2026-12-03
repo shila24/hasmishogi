@@ -685,7 +685,7 @@ class App:
                             raise ValueError('AI の不正な着手を拒否しました。')
                         self._agents[side, name] = agent
                         self.apply(decision.action)
-                        self.thinking.configure(text=f'深さ {decision.depth} / {decision.nodes:,} ノード / {decision.elapsed_ms:.0f} ms')
+                        self.thinking.configure(text=f'深さ {decision.depth} ({decision.basis}) / {decision.nodes:,} ノード / {decision.elapsed_ms:.0f} ms')
                 except Exception as exc:
                     self._error(exc)
             self.render()

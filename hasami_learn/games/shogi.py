@@ -14,7 +14,7 @@ import numpy as np
 from dataclasses import replace
 from pathlib import Path
 
-from hasami.agents import SearchLimits
+from hasami.agents import AgentCancelled, SearchLimits
 from shogi import create_game as create_shogi_game
 from shogi.agents import AlphaBetaAgent, GreedyAgent, RandomAgent
 from shogi.encoding import ACTION_SIZE, ENCODING_ID, NUM_PLANES, encode, label_to_move, legal_labels, move_label
@@ -105,6 +105,10 @@ class LabelAgent:
         work = game.clone()  # owned here: closed on success, error and cancellation (native handles)
         try:
             decision = self.agent.choose(work, limits, cancel)
+        except AgentCancelled as exc:
+            if exc.decision is not None:
+                exc.decision = replace(exc.decision, action=move_label(game, exc.decision.action))
+            raise
         finally:
             work.close()
         return replace(decision, action=move_label(game, decision.action))

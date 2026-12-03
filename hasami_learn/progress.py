@@ -286,7 +286,9 @@ def summarize_run(directory: Path | str, *, reader: MetricsReader | None = None,
     latest_update = updates[-1] if updates else {}
     earlier = next((row for row in updates if row['iteration'] == latest_update.get('iteration', -1) - 10), {})
     losses = {}
-    for name in ('loss', 'policy_loss', 'value_loss'):
+    for name in ('loss', 'policy_loss', 'value_loss', 'holdout_policy_loss', 'holdout_value_loss'):
+        if name.startswith('holdout_') and name not in latest_update:
+            continue
         current, previous = latest_update.get(name), earlier.get(name)
         change = current - previous if finite(current) and finite(previous) else None
         losses[name] = {'value': current, 'change_10': change}
@@ -455,7 +457,10 @@ def summary_facts(data: Row) -> list[tuple[str, Any]]:
              ('残り時間推定 (秒・評価と保存を除く)', data['eta_seconds']),
              ('自己対戦・収集合計の局数', data['total_games']), ('収集合計の手数', data['total_plies']),
              ('最新更新の反復', data['update_iteration'])]
-    for key, label in [('loss', '総損失'), ('policy_loss', '方策損失'), ('value_loss', '価値損失')]:
+    for key, label in [('loss', '総損失'), ('policy_loss', '方策損失'), ('value_loss', '価値損失'),
+                       ('holdout_policy_loss', '検証方策損失'), ('holdout_value_loss', '検証価値損失')]:
+        if key not in data['losses']:
+            continue
         facts.extend([(label, data['losses'][key]['value']),
                       (label + '（10反復前との差）', data['losses'][key]['change_10'])])
     collect = data['collect']
@@ -583,7 +588,9 @@ def _charts(data: Row) -> str:
     def points(kind, field):
         return [(r['iteration'], r.get(field)) for r in rows if r['kind'] == kind]
     losses = [(label, points('update', field)) for label, field in
-              [('総損失', 'loss'), ('方策損失', 'policy_loss'), ('価値損失', 'value_loss')]]
+              [('総損失', 'loss'), ('方策損失', 'policy_loss'), ('価値損失', 'value_loss'),
+               ('検証方策損失', 'holdout_policy_loss'), ('検証価値損失', 'holdout_value_loss')]
+              if not field.startswith('holdout_') or any(field in row for row in rows)]
     scores: dict[str, list] = {}
     for row in rows:
         if row['kind'] == 'evaluation':

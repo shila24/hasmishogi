@@ -20,7 +20,8 @@ from .search.draw import draw_reasons_for
 
 def selfplay_batches(search, encoder, decision: Callable, *, games: int,
                      batch_games: int, backend: str, max_plies: int,
-                     draw_value: float, draw_reasons: list[str], spec=None, seed: int | None = None) -> Iterator[list[Trajectory]]:
+                     draw_value: float, draw_reasons: list[str], spec=None, seed: int | None = None,
+                     truncation_adjudication: str = "none", truncation_lead_value: float = 1.0) -> Iterator[list[Trajectory]]:
     """Use the same environment lifecycle and search batches in either process path."""
     spec = as_v2(spec or get_spec())
     from .search.mcts import MctsConfig
@@ -36,7 +37,9 @@ def selfplay_batches(search, encoder, decision: Callable, *, games: int,
         with ExitStack() as stack:
             trajectories = [Trajectory(game_id=spec.game_id, num_players=spec.num_players,
                                        rewards=[0.0] * spec.num_players, seed=int(rng.integers(2**63)),
-                                       draw_value=draw_value, draw_reasons=reasons)
+                                       draw_value=draw_value, draw_reasons=reasons,
+                                       truncation_adjudication=truncation_adjudication,
+                                       truncation_lead_value=truncation_lead_value)
                             for _ in range(count)]
             states = []
             for trajectory in trajectories:
@@ -95,6 +98,8 @@ def selfplay_batches(search, encoder, decision: Callable, *, games: int,
                         # only the runner's ply cap is labelled max_plies.
                         trajectory.reason = ("max_plies" if trajectory.truncated and not step.truncated
                                              else step.info.get("reason", game.outcome.reason))
+                        if trajectory.truncated and not step.truncated:
+                            trajectory.record_cap(spec, game)
                     else:
                         next_active.append(i)
                 active = next_active
@@ -145,7 +150,9 @@ def _run_worker(job: dict) -> list[Trajectory]:
     return [trajectory for batch in selfplay_batches(
         search, encoder, decision, games=job["games"], batch_games=job["batch_games"],
         backend=job["backend"], max_plies=job["max_plies"], draw_value=job["draw_value"],
-        draw_reasons=job["draw_reasons"], spec=spec, seed=job["seed"]) for trajectory in batch]
+        draw_reasons=job["draw_reasons"], spec=spec, seed=job["seed"],
+        truncation_adjudication=job.get("truncation_adjudication", "none"),
+        truncation_lead_value=job.get("truncation_lead_value", 1.0)) for trajectory in batch]
 
 
 class SelfplayWorkers:

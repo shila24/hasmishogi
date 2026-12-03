@@ -1,6 +1,7 @@
 """Compare the dependency-free validator with Draft 2020-12 on packaged contracts."""
 import copy
 import json
+import math
 import unittest
 from unittest import mock
 from hasami_learn import schema_validation as validation
@@ -37,6 +38,35 @@ def example(schema):
 
 
 class SchemaSubsetTests(unittest.TestCase):
+    def test_exclusive_numeric_bounds_without_dependencies(self):
+        cases = [
+            ({"exclusiveMaximum": 1},
+             [0, 0.5, math.nextafter(1.0, -math.inf)],
+             [1, 1.0, math.nextafter(1.0, math.inf), 2]),
+            ({"exclusiveMinimum": 0},
+             [math.nextafter(0.0, math.inf), 0.5, 1],
+             [-1, math.nextafter(0.0, -math.inf), 0, 0.0]),
+        ]
+        with mock.patch.dict("sys.modules", {"jsonschema": None}):
+            for schema, valid, invalid in cases:
+                for value in valid + [None, True, False, "1", [], {}]:
+                    with self.subTest(schema=schema, value=value):
+                        self.assertEqual(validation.validate(schema, value), [])
+                for value in invalid:
+                    with self.subTest(schema=schema, value=value):
+                        self.assertTrue(validation.validate(schema, value))
+
+    def test_holdout_fraction_open_bound_without_dependencies(self):
+        schema = validation.load_schema("training-config.schema.json")
+        fraction = schema["properties"]["replay"]["properties"]["holdout_fraction"]
+        with mock.patch.dict("sys.modules", {"jsonschema": None}):
+            for value in (0, 0.05, math.nextafter(1.0, -math.inf)):
+                with self.subTest(value=value):
+                    self.assertEqual(validation.validate(fraction, value), [])
+            for value in (-0.01, 1, 1.0, math.nextafter(1.0, math.inf), True):
+                with self.subTest(value=value):
+                    self.assertTrue(validation.validate(fraction, value))
+
     def test_all_packaged_schemas_accept_constructed_examples_without_dependencies(self):
         for path in validation.SCHEMA_DIR.glob("*.json"):
             with self.subTest(schema=path.name):
@@ -67,6 +97,8 @@ class SchemaSubsetTests(unittest.TestCase):
             validator = Draft202012Validator(schema)
             sample = example(schema)
             values = [sample, None, True, False, -1, 0, 1, 1.0, 1.5, "", "bad!", "a" * 64, [], {}, [None], {"extra": True}]
+            values += [math.nextafter(bound, direction)
+                       for bound in (0.0, 1.0) for direction in (-math.inf, math.inf)]
             if isinstance(sample, dict):
                 values += [{key: val for key, val in sample.items() if key != missing} for missing in sample]
             for value in values:
@@ -83,4 +115,8 @@ class SchemaSubsetTests(unittest.TestCase):
         for path in validation.SCHEMA_DIR.glob("*.json"):
             with self.subTest(schema=path.name):
                 compare(json.loads(path.read_text()))
+        for schema in ({"exclusiveMaximum": 1}, {"exclusiveMinimum": 0},
+                       {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1}):
+            with self.subTest(schema=schema):
+                compare(schema)
         self.assertGreater(comparisons, 5000)

@@ -532,7 +532,7 @@ class App:
                         self._agents[turn] = agent
                         self._agent_names[turn] = name
                     if family == "classical":
-                        self.thinking_label.config(text=f"depth {decision.depth}  /  {decision.nodes:,} nodes\n"
+                        self.thinking_label.config(text=f"depth {decision.depth} ({decision.basis})  /  {decision.nodes:,} nodes\n"
                                                    f"{decision.elapsed_ms:.0f} ms  /  score {decision.score}")
                     else:
                         self.thinking_label.config(text=f"sims {decision.nodes} / {decision.elapsed_ms:.0f} ms / "
