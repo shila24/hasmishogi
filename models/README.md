@@ -25,7 +25,7 @@ NNUE アセットは将棋 GUI の対局者から選べます（GUI のモデル
 | --- | --- | --- | --- |
 | [hasami-alphazero-v2-iter49](../docs/MODEL_CARDS/hasami-alphazero-v2-iter49.md) | hasami | checkpoint | 49 |
 | [nnue-factorised-v2](../docs/MODEL_CARDS/nnue-factorised-v2.md) | shogi | nnue | selected epoch: 1; completed epochs: 3 |
-| [shogi-alphazero-v2-iter200](../docs/MODEL_CARDS/shogi-alphazero-v2-iter200.md) | shogi | checkpoint | 200 |
+| [shogi-alphazero-v2-iter650](../docs/MODEL_CARDS/shogi-alphazero-v2-iter650.md) | shogi | checkpoint | 650 |
 
 # models
 

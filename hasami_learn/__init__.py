@@ -5,6 +5,6 @@ imports this package; the GUI and arena reach learned agents only through the
 ``AgentRegistry`` plugin contract (``hasami_learn.inference:create_agent``).
 """
 
-__version__ = "0.5.0"
+__version__ = "0.5.1"
 
 __all__ = ["__version__"]

@@ -1,5 +1,5 @@
 {
-  "version": "v0.5.0",
+  "version": "v0.5.1",
   "models": [
     {
       "name": "hasami-alphazero-v2-iter49",
@@ -30,7 +30,7 @@
       "size": 3724896,
       "sha256": "606f24d14931557249bb44ec0ccc925f81ea1a1839bef51b3ba37bc8f570e092",
       "license": "MIT",
-      "release_tag": "v0.5.0",
+      "release_tag": "v0.5.1",
       "members": {
         "hasami-alphazero-v2-iter49/config.json": "8e5a19f1643d2adf87d8b01ecd965a96a9b77fc296429eb5bed49d6c1f1c4492",
         "hasami-alphazero-v2-iter49/eval.json": "905aaf2554282fcfec86c4dac0865aae2872da7082aa73343b50dc5aad971a84",
@@ -148,7 +148,7 @@
       "size": 174152772,
       "sha256": "1651524105e5c70fe8e8c8e33dd7d4436969cdf14bb6d9a2a57a508e061774f5",
       "license": "MIT",
-      "release_tag": "v0.5.0",
+      "release_tag": "v0.5.1",
       "members": {
         "nnue-factorised-v2/config.json": "a46e952fb47ba199da6f997fc4950ee2e1eb13962bb93ab652c6556c46d6d1ec",
         "nnue-factorised-v2/eval.json": "f29475bc2358b429372ddedfef89e52f9d20aeb527d1d35178312e634c5c1341",
@@ -219,13 +219,13 @@
       "evaluation_sha256": "f29475bc2358b429372ddedfef89e52f9d20aeb527d1d35178312e634c5c1341"
     },
     {
-      "name": "shogi-alphazero-v2-iter200",
+      "name": "shogi-alphazero-v2-iter650",
       "game": "shogi",
       "asset_kind": "checkpoint",
       "purpose": "publication",
       "training_summary": {
-        "iteration": 200,
-        "created_at": "2026-12-03T03:45:46+00:00",
+        "iteration": 650,
+        "created_at": "2026-12-05T22:35:15+00:00",
         "train_device": "cuda",
         "algorithm": "alphazero",
         "configured_iterations": 2000,
@@ -244,23 +244,61 @@
       },
       "feature_set": null,
       "search_semantics_version": 2,
-      "size": 10634294,
-      "sha256": "5b58e974d55811f2b78d5b2b6c1ac63482d5f6ba1eaf440bd786a5d6f8a3f260",
+      "size": 10758395,
+      "sha256": "7b93389369024f18631e2f7d9288a8d560ebe5c82b02517b41eecb1d800ae532",
       "license": "MIT",
-      "release_tag": "v0.5.0",
+      "release_tag": "v0.5.1",
       "members": {
-        "shogi-alphazero-v2-iter200/config.json": "62472dbfa751e3608456713830eb81f2f2110acaf68234d8117fb6ef8c50e839",
-        "shogi-alphazero-v2-iter200/eval.json": "edd7b5ceab5bf8bbd5d884df5e25651ca96f69b092da5ec7eb6cfda82ef1ef34",
-        "shogi-alphazero-v2-iter200/manifest.json": "59954e20a0f766ca035233a58252cc80c37fca1a630e62b6c9d2060f69d37b96",
-        "shogi-alphazero-v2-iter200/training-summary.json": "7f2e7d0ee6bb650ac56b74a63008064462b6cdce43dbcdabbe7ac046526665da",
-        "shogi-alphazero-v2-iter200/weights.pt": "5b392498cbee8dc07d5de5c3915bde506f42e306ef859ccde0cfcd7c7bccbede"
+        "shogi-alphazero-v2-iter650/config.json": "62472dbfa751e3608456713830eb81f2f2110acaf68234d8117fb6ef8c50e839",
+        "shogi-alphazero-v2-iter650/eval.json": "686611271d901d552c4f214084918f619aae07a662fc2f8d61b0b5077300f574",
+        "shogi-alphazero-v2-iter650/manifest.json": "c930f42fd2bf85c690f9c548e1f1ce9f5bf7838f7169145c1678fe930aa96619",
+        "shogi-alphazero-v2-iter650/training-summary.json": "55ac7575c637c65ab01bdd1c94e5945fc47bfc9d807a97c616e543bc1585f896",
+        "shogi-alphazero-v2-iter650/weights.pt": "fa17600f8ddee14e20d5b1b6969e1e0558d63e1e36fc6e6772446ce8e7fc3bb1"
       },
-      "asset": "shogi-alphazero-v2-iter200.tar.gz",
+      "asset": "shogi-alphazero-v2-iter650.tar.gz",
       "evaluation": [
         {
-          "date": "2026-12-03T03:55:42+00:00",
+          "date": "2026-12-06T01:37:59+00:00",
           "device": "cuda:0",
           "opponent": "random",
+          "budget": "64 simulations, 300 ms",
+          "games": 40,
+          "wins": 40,
+          "losses": 0,
+          "draws": 0,
+          "truncated": 0,
+          "distinct_games": 40,
+          "distinct_openings": 20,
+          "effective_games": 40,
+          "effective_successes": 40.0,
+          "sample_unit": "opening_actions_and_seating",
+          "score_rate": 1.0,
+          "ci_low": 0.9123754607496077,
+          "ci_high": 1.0
+        },
+        {
+          "date": "2026-12-06T01:44:21+00:00",
+          "device": "cuda:0",
+          "opponent": "greedy",
+          "budget": "64 simulations, 300 ms",
+          "games": 40,
+          "wins": 39,
+          "losses": 0,
+          "draws": 1,
+          "truncated": 0,
+          "distinct_games": 40,
+          "distinct_openings": 20,
+          "effective_games": 40,
+          "effective_successes": 39.5,
+          "sample_unit": "opening_actions_and_seating",
+          "score_rate": 0.9875,
+          "ci_low": 0.8908724229058607,
+          "ci_high": 0.9986936513250071
+        },
+        {
+          "date": "2026-12-06T01:53:38+00:00",
+          "device": "cuda:0",
+          "opponent": "alphabeta:1",
           "budget": "64 simulations, 300 ms",
           "games": 40,
           "wins": 39,
@@ -277,64 +315,26 @@
           "ci_high": 0.9955732825922052
         },
         {
-          "date": "2026-12-03T04:09:05+00:00",
-          "device": "cuda:0",
-          "opponent": "greedy",
-          "budget": "64 simulations, 300 ms",
-          "games": 40,
-          "wins": 18,
-          "losses": 0,
-          "draws": 22,
-          "truncated": 0,
-          "distinct_games": 40,
-          "distinct_openings": 20,
-          "effective_games": 40,
-          "effective_successes": 29.0,
-          "sample_unit": "opening_actions_and_seating",
-          "score_rate": 0.725,
-          "ci_low": 0.5716474916687543,
-          "ci_high": 0.8389214656685692
-        },
-        {
-          "date": "2026-12-03T04:20:15+00:00",
-          "device": "cuda:0",
-          "opponent": "alphabeta:1",
-          "budget": "64 simulations, 300 ms",
-          "games": 40,
-          "wins": 9,
-          "losses": 20,
-          "draws": 11,
-          "truncated": 0,
-          "distinct_games": 40,
-          "distinct_openings": 20,
-          "effective_games": 40,
-          "effective_successes": 14.5,
-          "sample_unit": "opening_actions_and_seating",
-          "score_rate": 0.3625,
-          "ci_low": 0.23173854714969558,
-          "ci_high": 0.5173582011441624
-        },
-        {
-          "date": "2026-12-03T04:26:37+00:00",
+          "date": "2026-12-06T02:08:44+00:00",
           "device": "cuda:0",
           "opponent": "alphabeta:2",
           "budget": "64 simulations, 300 ms",
           "games": 40,
-          "wins": 1,
-          "losses": 38,
-          "draws": 1,
+          "wins": 28,
+          "losses": 12,
+          "draws": 0,
           "truncated": 0,
           "distinct_games": 40,
           "distinct_openings": 20,
           "effective_games": 40,
-          "effective_successes": 1.5,
+          "effective_successes": 28.0,
           "sample_unit": "opening_actions_and_seating",
-          "score_rate": 0.0375,
-          "ci_low": 0.008707641902894081,
-          "ci_high": 0.1473450569037188
+          "score_rate": 0.7,
+          "ci_low": 0.545696893456796,
+          "ci_high": 0.8192532908430471
         }
       ],
-      "evaluation_sha256": "edd7b5ceab5bf8bbd5d884df5e25651ca96f69b092da5ec7eb6cfda82ef1ef34"
+      "evaluation_sha256": "686611271d901d552c4f214084918f619aae07a662fc2f8d61b0b5077300f574"
     }
   ]
 }

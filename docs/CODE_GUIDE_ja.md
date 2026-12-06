@@ -166,7 +166,7 @@ C++20 の規則、C ABI、MCTS、将棋探索と NNUE。CMakeLists.txt と各 in
 | [docs/METHOD_ja.md](../docs/METHOD_ja.md) | 補助データまたは利用者向け文書。 |
 | [docs/MODEL_CARDS/hasami-alphazero-v2-iter49.md](../docs/MODEL_CARDS/hasami-alphazero-v2-iter49.md) | 補助データまたは利用者向け文書。 |
 | [docs/MODEL_CARDS/nnue-factorised-v2.md](../docs/MODEL_CARDS/nnue-factorised-v2.md) | 補助データまたは利用者向け文書。 |
-| [docs/MODEL_CARDS/shogi-alphazero-v2-iter200.md](../docs/MODEL_CARDS/shogi-alphazero-v2-iter200.md) | 補助データまたは利用者向け文書。 |
+| [docs/MODEL_CARDS/shogi-alphazero-v2-iter650.md](../docs/MODEL_CARDS/shogi-alphazero-v2-iter650.md) | 補助データまたは利用者向け文書。 |
 | [docs/PROGRESS_ja.md](../docs/PROGRESS_ja.md) | 補助データまたは利用者向け文書。 |
 | [docs/RESULTS.md](../docs/RESULTS.md) | 補助データまたは利用者向け文書。 |
 | [docs/SHOGIDOKORO_ja.md](../docs/SHOGIDOKORO_ja.md) | 補助データまたは利用者向け文書。 |

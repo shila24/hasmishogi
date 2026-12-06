@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
-project(hasmishogi VERSION 0.5.0 LANGUAGES CXX)
-set(HASMISHOGI_RELEASE_VERSION "v0.5.0")
+project(hasmishogi VERSION 0.5.1 LANGUAGES CXX)
+set(HASMISHOGI_RELEASE_VERSION "v0.5.1")
 option(HASAMI_SANITIZE "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
