@@ -1,4 +1,4 @@
-# shogi-alphazero-v2-iter650
+# shogi-alphazero-v2-iter826
 
 English summary: Model identity, training record, usage and recorded evaluations.
 
@@ -14,13 +14,13 @@ alphazero の shogi 推論モデル。方策と局面評価を探索に使いま
 
 ```sh
 .venv/bin/python -m pip install -e ".[ai]"
-.venv/bin/python scripts/download_models.py --model shogi-alphazero-v2-iter650
+.venv/bin/python scripts/download_models.py --model shogi-alphazero-v2-iter826
 ```
 
 `.venv/bin/python launch_shogi.py` で GUI を開き、
-「モデル読込」で `models/shogi-alphazero-v2-iter650` を指定します。
+「モデル読込」で `models/shogi-alphazero-v2-iter826` を指定します。
 USI では `Engine=python`、`Mode=strong` を選び、
-`setoption name Model value models/shogi-alphazero-v2-iter650` を設定します。
+`setoption name Model value models/shogi-alphazero-v2-iter826` を設定します。
 
 ## 学習記録
 
@@ -28,8 +28,8 @@ iteration は完了反復数、selected_epoch は配布重みの選択 epoch、c
 
 ```json
 {
-  "iteration": 650,
-  "created_at": "2026-12-05T22:35:15+00:00",
+  "iteration": 826,
+  "created_at": "2026-12-06T15:32:53+00:00",
   "train_device": "cuda",
   "algorithm": "alphazero",
   "configured_iterations": 2000,
@@ -125,13 +125,13 @@ iteration は完了反復数、selected_epoch は配布重みの選択 epoch、c
 
 ## 評価
 
-評価 SHA256: `686611271d901d552c4f214084918f619aae07a662fc2f8d61b0b5077300f574`
+評価 SHA256: `eca965dae00427116926712ffca834717ce7be0b4a6d5f06e410c50abb37a3f1`
 
 | 日付 | 装置 | 対戦相手 | 探索予算 | 対局数 | 勝–敗–分 | 得点率 | 有効標本数 | 有効得点率 | Wilson 95% 区間 | 打切り数 |
 | --- | --- | --- | --- | ---: | --- | ---: | ---: | ---: | --- | ---: |
-| 2026-12-06T01:37:59+00:00 | cuda:0 | random | 64 simulations, 300 ms | 40 | 40–0–0 | 1.0000 | 40 | 1.0000 | 0.912375–1.000000 | 0 |
-| 2026-12-06T01:44:21+00:00 | cuda:0 | greedy | 64 simulations, 300 ms | 40 | 39–0–1 | 0.9875 | 40 | 0.9875 | 0.890872–0.998694 | 0 |
-| 2026-12-06T01:53:38+00:00 | cuda:0 | alphabeta:1 | 64 simulations, 300 ms | 40 | 39–1–0 | 0.9750 | 40 | 0.9750 | 0.871183–0.995573 | 0 |
-| 2026-12-06T02:08:44+00:00 | cuda:0 | alphabeta:2 | 64 simulations, 300 ms | 40 | 28–12–0 | 0.7000 | 40 | 0.7000 | 0.545697–0.819253 | 0 |
+| 2026-12-06T15:37:41+00:00 | cuda:0 | random | 64 simulations, 300 ms | 40 | 39–0–1 | 0.9875 | 40 | 0.9875 | 0.890872–0.998694 | 0 |
+| 2026-12-06T15:42:27+00:00 | cuda:0 | greedy | 64 simulations, 300 ms | 40 | 40–0–0 | 1.0000 | 40 | 1.0000 | 0.912375–1.000000 | 0 |
+| 2026-12-06T15:47:54+00:00 | cuda:0 | alphabeta:1 | 64 simulations, 300 ms | 40 | 40–0–0 | 1.0000 | 40 | 1.0000 | 0.912375–1.000000 | 0 |
+| 2026-12-06T15:59:06+00:00 | cuda:0 | alphabeta:2 | 64 simulations, 300 ms | 40 | 35–4–1 | 0.8875 | 40 | 0.8875 | 0.754038–0.953053 | 0 |
 
 区間は開始局面・席順のグループ平均を等しく重み付けします。旧形式の区間は記録された実対局数を用います。表示は round half up（四捨五入）で統一し、得点率は対局数の正確な比、区間は計算値の十進表記から丸めます。
